@@ -1,7 +1,7 @@
 # frontend — nginx-unprivileged serving the Vite build. CI rewrites image.tag on every frontend build.
 image:
   repository: ghcr.io/tsheringphuntsho18/online_examination_platform/frontend
-  tag: "8932791"
+  tag: "514df96"
   pullPolicy: IfNotPresent
 replicaCount: 1
 port: 8080
