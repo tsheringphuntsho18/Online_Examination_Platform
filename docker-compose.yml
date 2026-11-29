@@ -1,0 +1,285 @@
+# Online Examination Platform — local environment.
+# Only the gateway and frontend are published for app traffic; Jaeger and RabbitMQ UIs are published for debugging.
+# Every Node service listens on 3000 inside its container (Kubernetes will rely on this).
+name: exam-platform
+
+x-service-env: &service-env
+  NODE_ENV: production
+  PORT: "3000"
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-false}
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  AMQP_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+  # Upstream URLs (each service reads only the ones it calls). The gateway routes to all of them.
+  AUTH_SERVICE_URL: http://auth-service:3000
+  USER_SERVICE_URL: http://user-service:3000
+  COURSE_SERVICE_URL: http://course-service:3000
+  QUESTION_BANK_SERVICE_URL: http://question-bank-service:3000
+  EXAM_MANAGEMENT_SERVICE_URL: http://exam-management-service:3000
+  SCHEDULING_SERVICE_URL: http://scheduling-service:3000
+  EXAM_SESSION_SERVICE_URL: http://exam-session-service:3000
+  ANSWER_SUBMISSION_SERVICE_URL: http://answer-submission-service:3000
+  AUTO_GRADING_SERVICE_URL: http://auto-grading-service:3000
+  MANUAL_GRADING_SERVICE_URL: http://manual-grading-service:3000
+  RESULT_SERVICE_URL: http://result-service:3000
+  PROCTORING_SERVICE_URL: http://proctoring-service:3000
+  NOTIFICATION_SERVICE_URL: http://notification-service:3000
+  ANALYTICS_AUDIT_SERVICE_URL: http://analytics-audit-service:3000
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  # Compose health = READINESS (own Postgres/Redis/RabbitMQ usable), so `docker compose up --wait` (make up)
+  # returns only when every service can really serve. Kubernetes will use /healthz and /readyz as separate probes.
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/readyz"]
+    interval: 5s
+    timeout: 5s
+    retries: 6
+    start_period: 300s
+  deploy:
+    resources:
+      limits:
+        memory: 256M
+  # No depends_on on purpose: services must survive dependencies starting later (as on Kubernetes).
+
+services:
+  # ------------------------------------------------------------------ infrastructure
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SERVICE_DB_PASSWORD: ${SERVICE_DB_PASSWORD}
+      SERVICE_DATABASES: >-
+        auth user course question exam scheduling submission grading
+        manual_grading result proctoring notification analytics
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/db/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
+    command: ["postgres", "-c", "max_connections=300"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    restart: unless-stopped
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+      - ./scripts/rabbitmq-enabled-plugins:/etc/rabbitmq/enabled_plugins:ro
+    ports:
+      - "${RABBITMQ_UI_PORT:-15672}:15672" # management UI
+    # Not `rabbitmq-diagnostics`: run as root on a fresh volume it can create .erlang.cookie before the broker
+    # does (root-owned → broker crash-loops with eacces). The Prometheus endpoint needs no cookie and no auth.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:15692/metrics > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 300s
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      MEMORY_MAX_TRACES: "20000"
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686" # UI
+
+  # ------------------------------------------------------------------ application services
+  api-gateway:
+    <<: *service
+    build: { context: ., dockerfile: services/api-gateway/Dockerfile }
+    image: exam/api-gateway:dev
+    ports:
+      - "${GATEWAY_PORT:-8080}:3000"
+    environment:
+      <<: *service-env
+      SERVICE_NAME: api-gateway
+      JWT_SECRET: ${JWT_SECRET}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-1200}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-60}
+      CORS_ORIGINS: http://localhost:5173
+
+  auth-service:
+    <<: *service
+    build: { context: ., dockerfile: services/auth-service/Dockerfile }
+    image: exam/auth-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: auth-service
+      DATABASE_URL: postgres://auth_user:${SERVICE_DB_PASSWORD}@postgres:5432/auth_db
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_SECONDS: ${REFRESH_TOKEN_TTL_SECONDS:-604800}
+      BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-10}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-rub.edu.bt}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD}
+
+  user-service:
+    <<: *service
+    build: { context: ., dockerfile: services/user-service/Dockerfile }
+    image: exam/user-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: user-service
+      DATABASE_URL: postgres://user_user:${SERVICE_DB_PASSWORD}@postgres:5432/user_db
+
+  course-service:
+    <<: *service
+    build: { context: ., dockerfile: services/course-service/Dockerfile }
+    image: exam/course-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: course-service
+      DATABASE_URL: postgres://course_user:${SERVICE_DB_PASSWORD}@postgres:5432/course_db
+
+  question-bank-service:
+    <<: *service
+    build: { context: ., dockerfile: services/question-bank-service/Dockerfile }
+    image: exam/question-bank-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: question-bank-service
+      DATABASE_URL: postgres://question_user:${SERVICE_DB_PASSWORD}@postgres:5432/question_db
+
+  exam-management-service:
+    <<: *service
+    build: { context: ., dockerfile: services/exam-management-service/Dockerfile }
+    image: exam/exam-management-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: exam-management-service
+      DATABASE_URL: postgres://exam_user:${SERVICE_DB_PASSWORD}@postgres:5432/exam_db
+
+  scheduling-service:
+    <<: *service
+    build: { context: ., dockerfile: services/scheduling-service/Dockerfile }
+    image: exam/scheduling-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: scheduling-service
+      DATABASE_URL: postgres://scheduling_user:${SERVICE_DB_PASSWORD}@postgres:5432/scheduling_db
+
+  exam-session-service:
+    <<: *service
+    build: { context: ., dockerfile: services/exam-session-service/Dockerfile }
+    image: exam/exam-session-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: exam-session-service
+      REDIS_URL: redis://redis:6379/1
+
+  answer-submission-service:
+    <<: *service
+    build: { context: ., dockerfile: services/answer-submission-service/Dockerfile }
+    image: exam/answer-submission-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: answer-submission-service
+      DATABASE_URL: postgres://submission_user:${SERVICE_DB_PASSWORD}@postgres:5432/submission_db
+      SUBMISSION_GRACE_SECONDS: ${SUBMISSION_GRACE_SECONDS:-5}
+
+  auto-grading-service:
+    <<: *service
+    build: { context: ., dockerfile: services/auto-grading-service/Dockerfile }
+    image: exam/auto-grading-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: auto-grading-service
+      DATABASE_URL: postgres://grading_user:${SERVICE_DB_PASSWORD}@postgres:5432/grading_db
+      GRADING_SIMULATED_DELAY_MS: ${GRADING_SIMULATED_DELAY_MS:-0}
+
+  manual-grading-service:
+    <<: *service
+    build: { context: ., dockerfile: services/manual-grading-service/Dockerfile }
+    image: exam/manual-grading-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: manual-grading-service
+      DATABASE_URL: postgres://manual_grading_user:${SERVICE_DB_PASSWORD}@postgres:5432/manual_grading_db
+
+  result-service:
+    <<: *service
+    build: { context: ., dockerfile: services/result-service/Dockerfile }
+    image: exam/result-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: result-service
+      DATABASE_URL: postgres://result_user:${SERVICE_DB_PASSWORD}@postgres:5432/result_db
+
+  proctoring-service:
+    <<: *service
+    build: { context: ., dockerfile: services/proctoring-service/Dockerfile }
+    image: exam/proctoring-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: proctoring-service
+      DATABASE_URL: postgres://proctoring_user:${SERVICE_DB_PASSWORD}@postgres:5432/proctoring_db
+      PROCTORING_FLAG_THRESHOLD: ${PROCTORING_FLAG_THRESHOLD:-3}
+
+  notification-service:
+    <<: *service
+    build: { context: ., dockerfile: services/notification-service/Dockerfile }
+    image: exam/notification-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: notification-service
+      DATABASE_URL: postgres://notification_user:${SERVICE_DB_PASSWORD}@postgres:5432/notification_db
+
+  analytics-audit-service:
+    <<: *service
+    build: { context: ., dockerfile: services/analytics-audit-service/Dockerfile }
+    image: exam/analytics-audit-service:dev
+    environment:
+      <<: *service-env
+      SERVICE_NAME: analytics-audit-service
+      DATABASE_URL: postgres://analytics_user:${SERVICE_DB_PASSWORD}@postgres:5432/analytics_db
+
+  # ------------------------------------------------------------------ frontend (nginx; /api → gateway)
+  frontend:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    image: exam/frontend:dev
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    environment:
+      API_GATEWAY_URL: http://api-gateway:3000
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+volumes:
+  pgdata:
+  redisdata:
+  rabbitdata:

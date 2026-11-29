@@ -1,0 +1,33 @@
+# Rendered by the nginx image entrypoint (envsubst) from /etc/nginx/templates.
+# JSON access log (parsed by Loki in Phase 2), same field names as the Node services.
+log_format json_combined escape=json
+  '{"time":"$time_iso8601","level":"info","service":"frontend","request_id":"$request_id",'
+  '"http":{"method":"$request_method","path":"$uri","status_code":$status,"duration_ms":$request_time},'
+  '"msg":"request completed"}';
+
+server {
+  access_log /dev/stdout json_combined;
+  listen 80;
+  root /usr/share/nginx/html;
+
+  # All API calls go through the gateway only.
+  location /api/ {
+    proxy_pass ${API_GATEWAY_URL};
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Request-Id $request_id;
+    proxy_read_timeout 30s;
+  }
+
+  location = /healthz { access_log off; return 200 'ok'; }
+
+  location /assets/ { expires 7d; add_header Cache-Control "public, immutable"; }
+
+  # SPA: unknown paths serve index.html (React Router handles them)
+  location / {
+    try_files $uri /index.html;
+    add_header Cache-Control "no-cache";
+  }
+}
