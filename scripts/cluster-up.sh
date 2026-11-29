@@ -12,8 +12,9 @@ say() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 need() { command -v "$1" >/dev/null || { echo "missing: $1" >&2; exit 1; }; }
 need kind; need kubectl; need openssl; need docker
 
-# ---------------------------------------------------------------- preflight
-for port in 80 443; do
+# ---------------------------------------------------------------- preflight (only before the cluster exists:
+# afterwards the cluster itself holds 80/443)
+kind get clusters 2>/dev/null | grep -qx "$CLUSTER" || for port in 80 443; do
   if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
     echo "Port $port is already in use on this machine (e.g. apache2/nginx). Free it first:" >&2
     echo "  sudo systemctl stop apache2   # or the service holding :$port" >&2
@@ -33,7 +34,7 @@ kubectl config use-context "kind-$CLUSTER" >/dev/null
 # ---------------------------------------------------------------- ingress-nginx
 say "Installing ingress-nginx (vendored Kind provider manifest, controller v1.15.1 — upstream retired, see docs/decisions.md)"
 kubectl apply -f infra/ingress-nginx/deploy-kind-v1.15.1.yaml
-kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=180s
+kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=600s
 
 # ---------------------------------------------------------------- sealed-secrets key
 # The controller (installed later by ArgoCD) adopts an existing key labelled "active", so SealedSecrets
@@ -54,8 +55,8 @@ kubectl -n argocd patch configmap argocd-cm --type merge --patch-file infra/argo
 # Not needed locally: SSO (dex) and notifications. Saves memory on a laptop.
 kubectl -n argocd scale deployment argocd-dex-server argocd-notifications-controller --replicas=0
 kubectl -n argocd rollout restart deployment argocd-repo-server statefulset/argocd-application-controller >/dev/null 2>&1 || true
-kubectl -n argocd rollout status deployment/argocd-server --timeout=300s
-kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
+kubectl -n argocd rollout status deployment/argocd-server --timeout=600s
+kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=600s
 
 PASSWORD=$(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)
 

@@ -1,6 +1,6 @@
 name: exam-rabbitmq          # services connect to exam-rabbitmq.exam-data.svc:5672
 replicas: 1
-image: rabbitmq:4.1.7-management
+image: rabbitmq:4.3.4-management   # = the Cluster Operator v2.23.1 default; 4.1 lacks the health endpoint its startup probe uses
 storage: 1Gi
 resources:
   requests: { cpu: 100m, memory: 384Mi }
