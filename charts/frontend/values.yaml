@@ -1,40 +1,33 @@
 # frontend — nginx-unprivileged serving the Vite build. CI rewrites image.tag on every frontend build.
 image:
   repository: ghcr.io/tsheringphuntsho18/online_examination_platform/frontend
-  tag: f1b0a77
+  tag: "8932791"
   pullPolicy: IfNotPresent
 replicaCount: 1
 port: 8080
 component: frontend
-
 # nginx proxies /api to the gateway as well (the ingress already sends /api straight to the gateway).
 env:
   API_GATEWAY_URL: http://api-gateway.exam-app.svc.cluster.local:3000
-
 secret:
   enabled: false # no secrets in the frontend
-
 resources:
-  requests: { cpu: 10m, memory: 32Mi }
-  limits: { cpu: 100m, memory: 64Mi }
-
+  requests: {cpu: 10m, memory: 32Mi}
+  limits: {cpu: 100m, memory: 64Mi}
 probes:
   livenessPath: /healthz
   readinessPath: /healthz # static files: alive = ready
-
 podSecurity:
   runAsUser: 101 # nginx-unprivileged's "nginx" user
   runAsGroup: 101
   fsGroup: 101
-
 # nginx renders /etc/nginx/templates into conf.d at start: give it a writable emptyDir there.
 extraVolumes:
   - name: nginx-conf
-    emptyDir: { sizeLimit: 1Mi }
+    emptyDir: {sizeLimit: 1Mi}
 extraVolumeMounts:
   - name: nginx-conf
     mountPath: /etc/nginx/conf.d
-
 ingress:
   enabled: true
   host: exam.local
