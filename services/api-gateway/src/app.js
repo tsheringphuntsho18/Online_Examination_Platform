@@ -83,6 +83,7 @@ export default {
     });
 
     app.use('/api', (req, res, next) => {
+      res.set('x-served-by', 'api-gateway'); // visible marker for the GitOps rollout demo
       const path = req.originalUrl.split('?')[0];
 
       // Service-to-service routes are never exposed.

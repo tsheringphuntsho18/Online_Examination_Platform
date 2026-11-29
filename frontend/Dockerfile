@@ -13,8 +13,9 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
 COPY frontend ./frontend
 RUN npm run build --workspace frontend
 
-FROM nginx:1.27-alpine
+# Runs as non-root (uid 101) on port 8080; temp/pid files go to /tmp (an emptyDir on Kubernetes).
+FROM nginxinc/nginx-unprivileged:1.27-alpine
 ENV API_GATEWAY_URL=http://api-gateway:3000
 COPY frontend/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
-EXPOSE 80
+EXPOSE 8080

@@ -2,7 +2,7 @@ COMPOSE ?= docker compose
 SERVICE ?=
 
 .PHONY: help env up down clean build logs ps seed smoke resilience restart dockerfiles \
-        cluster-up cluster-down root-app kind-load seal-secrets smoke-k8s charts
+        cluster-up cluster-down root-app kind-load seal-secrets seed-k8s smoke-k8s charts
 
 help:
 	@echo "make up        build + start everything (creates .env from .env.example if missing)"
@@ -21,6 +21,7 @@ help:
 	@echo "make root-app      the only manual step: kubectl apply -f argocd/root-app.yaml"
 	@echo "make kind-load     build images locally and load them into Kind (offline dev)"
 	@echo "make seal-secrets  regenerate argocd/secrets/*.yaml (SealedSecrets)"
+	@echo "make seed-k8s      demo data through http://exam.local"
 	@echo "make smoke-k8s     smoke test through http://exam.local"
 	@echo "make cluster-down  delete the Kind cluster"
 
@@ -80,8 +81,11 @@ kind-load:
 seal-secrets:
 	./scripts/seal-secrets.sh
 
+seed-k8s:
+	./scripts/seed-k8s.sh
+
 smoke-k8s:
 	./scripts/smoke-k8s.sh
 
 charts:
-	for c in charts/services/*/ charts/frontend/ charts/exam-platform/; do [ -f $$c/Chart.yaml ] && helm dependency update $$c >/dev/null; done; helm lint charts/services/* charts/exam-platform
+	for c in charts/services/*/ charts/frontend/ charts/exam-platform/; do [ -f $$c/Chart.yaml ] && helm dependency update $$c >/dev/null; done; helm lint charts/services/* charts/frontend charts/exam-platform

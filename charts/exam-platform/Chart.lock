@@ -1,12 +1,51 @@
 dependencies:
+- name: analytics-audit-service
+  repository: file://../services/analytics-audit-service
+  version: 0.1.0
+- name: answer-submission-service
+  repository: file://../services/answer-submission-service
+  version: 0.1.0
 - name: api-gateway
   repository: file://../services/api-gateway
   version: 0.1.0
 - name: auth-service
   repository: file://../services/auth-service
   version: 0.1.0
+- name: auto-grading-service
+  repository: file://../services/auto-grading-service
+  version: 0.1.0
+- name: course-service
+  repository: file://../services/course-service
+  version: 0.1.0
+- name: exam-management-service
+  repository: file://../services/exam-management-service
+  version: 0.1.0
+- name: exam-session-service
+  repository: file://../services/exam-session-service
+  version: 0.1.0
+- name: manual-grading-service
+  repository: file://../services/manual-grading-service
+  version: 0.1.0
+- name: notification-service
+  repository: file://../services/notification-service
+  version: 0.1.0
+- name: proctoring-service
+  repository: file://../services/proctoring-service
+  version: 0.1.0
+- name: question-bank-service
+  repository: file://../services/question-bank-service
+  version: 0.1.0
+- name: result-service
+  repository: file://../services/result-service
+  version: 0.1.0
+- name: scheduling-service
+  repository: file://../services/scheduling-service
+  version: 0.1.0
 - name: user-service
   repository: file://../services/user-service
   version: 0.1.0
-digest: sha256:a7bf0f6a73fb0c0faa99131c93c7571604ad2759c603b27d030357aa7b645f10
-generated: "2026-11-30T00:20:58.246541748+06:00"
+- name: frontend
+  repository: file://../frontend
+  version: 0.1.0
+digest: sha256:c299d7dd490dcf389695d4d9f7ad570bb4a6aef7951e8e8af4d347ddaba7ef9e
+generated: "2026-11-30T04:24:13.289334339+06:00"

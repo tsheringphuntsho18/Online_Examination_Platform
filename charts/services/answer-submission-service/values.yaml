@@ -1,0 +1,27 @@
+# answer-submission-service — only image, replicas, port, env, resources and feature flags live here.
+# Everything else comes from charts/exam-lib. CI rewrites image.tag on every build.
+image:
+  repository: ghcr.io/tsheringphuntsho18/online_examination_platform/answer-submission-service
+  tag: f1b0a77
+  pullPolicy: IfNotPresent
+replicaCount: 1
+port: 3000
+
+# Non-secret settings (merged over the common env). Secrets come from the "answer-submission-service-secret" SealedSecret.
+env:
+  SUBMISSION_GRACE_SECONDS: "5"          # saves accepted this long after the deadline
+  DEADLINE_SWEEP_INTERVAL_MS: "5000"
+  OUTBOX_REPUBLISH_AFTER_SECONDS: "15"
+
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { cpu: 250m, memory: 256Mi }
+
+ingress:
+  enabled: false
+hpa:
+  enabled: false
+serviceMonitor:
+  enabled: false
+pdb:
+  enabled: false

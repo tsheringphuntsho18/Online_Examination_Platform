@@ -1,5 +1,5 @@
 # Rendered by the nginx image entrypoint (envsubst) from /etc/nginx/templates.
-# JSON access log (parsed by Loki in Phase 2), same field names as the Node services.
+# JSON access log (parsed by Loki in Phase 3), same field names as the Node services.
 log_format json_combined escape=json
   '{"time":"$time_iso8601","level":"info","service":"frontend","request_id":"$request_id",'
   '"http":{"method":"$request_method","path":"$uri","status_code":$status,"duration_ms":$request_time},'
@@ -7,7 +7,8 @@ log_format json_combined escape=json
 
 server {
   access_log /dev/stdout json_combined;
-  listen 80;
+  # Unprivileged port: the image runs as a non-root user (Kubernetes runAsNonRoot, read-only root FS).
+  listen 8080;
   root /usr/share/nginx/html;
 
   # All API calls go through the gateway only.

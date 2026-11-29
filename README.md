@@ -2,7 +2,10 @@
 
 DSO202 final project (College of Science and Technology): a 15-microservice online exam platform built to be
 orchestrated on Kubernetes (Helm + ArgoCD), observed with Prometheus / OpenTelemetry / Loki / Grafana, and autoscaled on
-custom metrics. **Phase 1 (this state of the repo): the complete application, running locally with Docker Compose.**
+custom metrics.
+
+- **Phase 1:** the complete application, running locally with Docker Compose.
+- **Phase 2 (current):** a 3-node Kind cluster, Helm charts (library + per-service + umbrella), deployed **only** by ArgoCD from this repo; CI builds changed services to GHCR and commits the new tag. Monitoring/HPA come in Phase 3.
 
 ## Quick start
 
@@ -96,7 +99,10 @@ services/<svc>/    one folder per microservice, identical structure (see CLAUDE.
 frontend/          React + Vite (nginx)
 scripts/           seed, smoke, resilience, Postgres init, Dockerfile template
 docs/              proposal, API, data model, events
-deploy/            Phase 2 (Helm / ArgoCD)
+charts/            Helm: exam-lib (library), services/<svc>, frontend, exam-platform (umbrella), data/
+argocd/            GitOps: root-app (app-of-apps), project, infra Applications, services ApplicationSet, SealedSecrets
+infra/             Kind cluster config, vendored ingress-nginx + RabbitMQ operator, namespaces
+.github/workflows/ CI: build changed services → GHCR → tag bump commit
 ```
 
 ## Observability (built into every service)
@@ -120,7 +126,57 @@ deploy/            Phase 2 (Helm / ArgoCD)
 - **Health:** `/healthz` = process alive. `/readyz` = own Postgres/Redis/RabbitMQ usable (503 otherwise, and while shutting down).
 - **Shutdown:** SIGTERM → not ready → stop accepting → drain in-flight requests, messages and jobs → close AMQP/DB/Redis → flush traces → exit (≤ 10 s).
 
-## Kubernetes readiness (for Phase 2)
+## Kubernetes (Phase 2)
+
+Everything is deployed by **ArgoCD from `main`** — no `helm install`, no `kubectl apply` of app resources. Decisions and pinned versions: [docs/decisions.md](docs/decisions.md).
+
+### From nothing
+
+Prerequisites: Docker (give the VM ≥ 6 GB if you can; stop the Compose stack first), `kind`, `kubectl`, `helm`, `kubeseal`, free host ports 80/443
+(e.g. `sudo systemctl stop apache2`), the Sealed Secrets key pair in `~/.config/exam-platform/` (ask a teammate; never in Git), and once:
+
+```bash
+echo "127.0.0.1 exam.local" | sudo tee -a /etc/hosts
+```
+
+```bash
+make cluster-up                        # Kind (1 control-plane + 2 workers), ingress-nginx, ArgoCD; prints the ArgoCD password
+kubectl apply -f argocd/root-app.yaml  # the ONLY manual step — ArgoCD installs everything else from Git in sync-wave order
+make seed-k8s                          # demo data through http://exam.local (same logins as Compose)
+make smoke-k8s                         # Phase 1 end-to-end smoke test through http://exam.local
+```
+
+| URL | What |
+|---|---|
+| http://exam.local | Frontend (`/`) and API (`/api` → api-gateway) through ingress-nginx |
+| https://localhost:8443 | ArgoCD (`kubectl -n argocd port-forward svc/argocd-server 8443:443`, user `admin`) |
+
+Sync waves: project (-5) → namespaces (-4) → cert-manager, sealed-secrets, CloudNativePG operator (-3) → RabbitMQ operator, SealedSecrets (-2)
+→ Postgres (CNPG, 1 DB + role per service), RabbitMQ, Valkey (-1) → services ApplicationSet (0) → frontend (2).
+
+### Deploying a change (GitOps demo)
+
+Change code in `services/<svc>/` and push to `main` → GitHub Actions builds only that service, pushes
+`ghcr.io/tsheringphuntsho18/online_examination_platform/<svc>:<short-sha>` and commits the new `image.tag` (`[skip ci]`) →
+ArgoCD (polls every 60 s) rolls out only that Deployment. A change to `packages/common` rebuilds every service.
+
+Self-heal: `kubectl -n exam-app scale deploy/auth-service --replicas=3` is reverted to the value in Git within seconds.
+Persistence: `kubectl -n exam-data delete pod exam-pg-1` → CloudNativePG recreates it on the same PVC; data is intact.
+
+### Secrets
+
+`argocd/secrets/` holds **SealedSecrets only**. Plain values live in `~/.config/exam-platform/secrets.env` (generated once).
+`make seal-secrets` re-encrypts them with `infra/sealed-secrets/pub-cert.pem`; commit the result. The private key never leaves
+`~/.config/exam-platform/` and is loaded into every new cluster by `cluster-up.sh`, so a rebuilt cluster can decrypt the committed secrets.
+
+### Troubleshooting
+
+- **Pods stuck in `ContainerCreating` / `Pulling` for minutes** (slow network): `scripts/kind-side-load.sh <image…>` pulls once on the host
+  and imports into every node; then delete the stuck pod.
+- **Offline development:** `make kind-load` builds images locally and loads them with the tag the charts currently use.
+- **Memory:** the whole stack needs ~3.5 GB of the Docker VM; don't run Compose and Kind at the same time on 4 GB.
+
+## Kubernetes readiness
 
 - Stateless replicas: live attempts are in Redis; background jobs claim work atomically (`FOR UPDATE SKIP LOCKED`, Redis `NX`); migrations take an advisory lock.
 - Services start in any order and retry their dependencies; the RabbitMQ topology is declared by every service.

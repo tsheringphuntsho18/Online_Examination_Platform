@@ -1,0 +1,6 @@
+dependencies:
+- name: exam-lib
+  repository: file://../exam-lib
+  version: 0.1.0
+digest: sha256:006d454f1b5442ec41816527179271cbb445560a2804c3fa05270e48f3f2d0ce
+generated: "2026-11-30T04:24:12.69326626+06:00"

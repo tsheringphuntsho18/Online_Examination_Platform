@@ -4,6 +4,14 @@ description: Umbrella chart — every service + the frontend (data layer and ope
 type: application
 version: 0.1.0
 dependencies:
+  - name: analytics-audit-service
+    version: 0.1.0
+    repository: file://../services/analytics-audit-service
+    condition: analytics-audit-service.enabled
+  - name: answer-submission-service
+    version: 0.1.0
+    repository: file://../services/answer-submission-service
+    condition: answer-submission-service.enabled
   - name: api-gateway
     version: 0.1.0
     repository: file://../services/api-gateway
@@ -12,7 +20,51 @@ dependencies:
     version: 0.1.0
     repository: file://../services/auth-service
     condition: auth-service.enabled
+  - name: auto-grading-service
+    version: 0.1.0
+    repository: file://../services/auto-grading-service
+    condition: auto-grading-service.enabled
+  - name: course-service
+    version: 0.1.0
+    repository: file://../services/course-service
+    condition: course-service.enabled
+  - name: exam-management-service
+    version: 0.1.0
+    repository: file://../services/exam-management-service
+    condition: exam-management-service.enabled
+  - name: exam-session-service
+    version: 0.1.0
+    repository: file://../services/exam-session-service
+    condition: exam-session-service.enabled
+  - name: manual-grading-service
+    version: 0.1.0
+    repository: file://../services/manual-grading-service
+    condition: manual-grading-service.enabled
+  - name: notification-service
+    version: 0.1.0
+    repository: file://../services/notification-service
+    condition: notification-service.enabled
+  - name: proctoring-service
+    version: 0.1.0
+    repository: file://../services/proctoring-service
+    condition: proctoring-service.enabled
+  - name: question-bank-service
+    version: 0.1.0
+    repository: file://../services/question-bank-service
+    condition: question-bank-service.enabled
+  - name: result-service
+    version: 0.1.0
+    repository: file://../services/result-service
+    condition: result-service.enabled
+  - name: scheduling-service
+    version: 0.1.0
+    repository: file://../services/scheduling-service
+    condition: scheduling-service.enabled
   - name: user-service
     version: 0.1.0
     repository: file://../services/user-service
     condition: user-service.enabled
+  - name: frontend
+    version: 0.1.0
+    repository: file://../frontend
+    condition: frontend.enabled

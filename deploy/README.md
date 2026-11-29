@@ -1,6 +1,9 @@
 # deploy/
 
-Helm/ArgoCD come in Phase 2.
+Phase 2 moved deployment to GitOps; nothing lives here any more:
 
-The services are already Kubernetes-ready: port 3000, `/healthz` (liveness), `/readyz` (readiness), `/metrics`
-(ServiceMonitor), env-only config, SIGTERM-graceful shutdown (set `SHUTDOWN_DELAY_MS≈5000`), and stateless replicas.
+- Helm charts: `charts/` (library `exam-lib`, one chart per service, `frontend`, umbrella `exam-platform`, data layer `charts/data`)
+- ArgoCD: `argocd/` (app-of-apps `root-app.yaml`, AppProject, infra Applications, services ApplicationSet, SealedSecrets)
+- Cluster: `infra/kind/cluster.yaml`, `scripts/cluster-up.sh`
+
+See the README section "Kubernetes (Phase 2)".

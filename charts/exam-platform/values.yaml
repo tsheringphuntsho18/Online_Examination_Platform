@@ -1,9 +1,35 @@
 # Umbrella values: toggle services and override any service value under its name, e.g.
 #   helm install exam charts/exam-platform -n exam-app --set auth-service.image.tag=dev
-# Every sub-chart reads its own charts/services/<svc>/values.yaml first.
+# ArgoCD does not use this chart (it deploys each service chart as its own Application).
+analytics-audit-service:
+  enabled: true
+answer-submission-service:
+  enabled: true
 api-gateway:
   enabled: true
 auth-service:
   enabled: true
+auto-grading-service:
+  enabled: true
+course-service:
+  enabled: true
+exam-management-service:
+  enabled: true
+exam-session-service:
+  enabled: true
+manual-grading-service:
+  enabled: true
+notification-service:
+  enabled: true
+proctoring-service:
+  enabled: true
+question-bank-service:
+  enabled: true
+result-service:
+  enabled: true
+scheduling-service:
+  enabled: true
 user-service:
+  enabled: true
+frontend:
   enabled: true
