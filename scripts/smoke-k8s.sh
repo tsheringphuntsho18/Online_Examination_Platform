@@ -10,4 +10,6 @@ if ! getent hosts exam.local >/dev/null; then
 fi
 [[ -f "$VALUES" ]] && export BOOTSTRAP_ADMIN_PASSWORD="$(sed -n 's/^BOOTSTRAP_ADMIN_PASSWORD=//p' "$VALUES")"
 export GATEWAY_URL="${GATEWAY_URL:-http://exam.local}"
+# The charts set OTEL_SDK_DISABLED=true until Phase 3 adds a collector, so audit entries have no trace ids yet.
+export EXPECT_TRACES="${EXPECT_TRACES:-false}"
 exec node scripts/smoke.mjs

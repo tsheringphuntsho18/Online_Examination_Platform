@@ -252,6 +252,7 @@ export default function Grading() {
                     position={`${index + 1} of ${shown.length}`}
                     onSaved={(r) => {
                       setDone((n) => n + 1);
+                      window.dispatchEvent(new Event('exam:grading-changed')); // refresh the sidebar badge now
                       if (r.attemptComplete) toast.success('Attempt fully graded', 'The result is ready to publish on the exam page.');
                       setSelectedId(shown[index + 1]?.id ?? null);
                       state.reload();

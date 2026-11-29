@@ -112,7 +112,10 @@ jobs:
             for svc in $(echo "$MATRIX" | jq -r '.[]'); do
               f="charts/services/$svc/values.yaml"; [[ "$svc" == frontend ]] && f="charts/frontend/values.yaml"
               [[ -f "$f" ]] || { echo "skip $svc (no chart yet)"; continue; }
-              yq -i ".image.tag = \"$TAG\"" "$f"
+              # Rewrite only the image.tag line (the only 2-space "tag:" key) and keep the file's formatting/comments.
+              # Always quoted: an all-digit short SHA must stay a string.
+              sed -i -E "s/^(  tag:)[[:space:]]*.*/\1 \"$TAG\"/" "$f"
+              grep -q "^  tag: \"$TAG\"" "$f" || { echo "could not bump $f"; exit 1; }
             done
           }
           for attempt in 1 2 3 4 5; do

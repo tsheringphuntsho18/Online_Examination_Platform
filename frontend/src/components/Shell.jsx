@@ -67,17 +67,19 @@ function useOutside(ref, onOutside) {
   }, [ref, onOutside]);
 }
 
-/** Poll a value while the tab is visible. */
-function usePoll(fn, ms, deps = []) {
+/** Poll a value while the tab is visible; `refreshEvent` (a window event name) forces an immediate refresh. */
+function usePoll(fn, ms, deps = [], refreshEvent) {
   const [value, setValue] = useState(null);
   useEffect(() => {
     let alive = true;
     const tick = () => document.visibilityState === 'visible' && fn().then((v) => alive && setValue(v)).catch(() => {});
     tick();
     const t = setInterval(tick, ms);
+    if (refreshEvent) window.addEventListener(refreshEvent, tick);
     return () => {
       alive = false;
       clearInterval(t);
+      if (refreshEvent) window.removeEventListener(refreshEvent, tick);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
@@ -203,6 +205,7 @@ export function Shell({ children }) {
     () => (isTeacher ? get('/api/manual-grading/items?status=pending').then((d) => d.items.length) : Promise.resolve(0)),
     60000,
     [loc.pathname, isTeacher],
+    'exam:grading-changed', // fired by the grading page after every saved grade
   );
   useEffect(() => setMenuOpen(false), [loc.pathname]);
 

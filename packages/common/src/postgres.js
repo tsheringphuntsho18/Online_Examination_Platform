@@ -29,6 +29,8 @@ export function createPostgres({ url, max = 5, logger, migrationsDir, isStopped 
     const dir = migrationsDir instanceof URL ? fileURLToPath(migrationsDir) : migrationsDir;
     const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
     const client = await pool.connect();
+    const onError = (err) => logger.warn({ err: { message: err.message } }, 'postgres connection lost during migrations');
+    client.on('error', onError); // same reason as in tx(): never let a dropped connection crash the process
     try {
       await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_ID]);
       await client.query(
@@ -52,6 +54,7 @@ export function createPostgres({ url, max = 5, logger, migrationsDir, isStopped 
       }
     } finally {
       await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK_ID]).catch(() => {});
+      client.off('error', onError);
       client.release();
     }
     migrated = true;
@@ -63,16 +66,25 @@ export function createPostgres({ url, max = 5, logger, migrationsDir, isStopped 
     /** Run fn(client) inside a transaction. */
     async tx(fn) {
       const client = await pool.connect();
+      // A checked-out client that loses its connection (Postgres restart/failover) emits 'error'.
+      // The pool only handles errors of IDLE clients, so without this listener Node turns it into an
+      // uncaughtException and the whole service exits. The failing query still rejects normally.
+      const onError = (err) => logger.warn({ err: { message: err.message, code: err.code } }, 'postgres connection lost during transaction');
+      client.on('error', onError);
+      let broken = false;
       try {
         await client.query('BEGIN');
         const result = await fn(client);
         await client.query('COMMIT');
         return result;
       } catch (err) {
-        await client.query('ROLLBACK').catch(() => {});
+        // SQL errors carry a 5-character SQLSTATE; anything else (ECONNRESET, ...) means the connection is unusable.
+        broken = !(typeof err.code === 'string' && /^[0-9A-Z]{5}$/.test(err.code));
+        if (!broken) await client.query('ROLLBACK').catch(() => {});
         throw err;
       } finally {
-        client.release();
+        client.off('error', onError);
+        client.release(broken); // true → destroy the connection instead of returning it to the pool
       }
     },
     /** Connect (with retry) and apply migrations. Resolves once ready. */

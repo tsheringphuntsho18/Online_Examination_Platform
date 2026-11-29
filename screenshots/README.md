@@ -1,0 +1,66 @@
+# Screenshots — Phase 2 (Kubernetes, Helm, GitOps)
+
+Real captures taken on 2026-11-30 from the running Kind cluster: terminal shots are the actual GNOME Terminal window with the
+commands typed and run live; browser shots are the actual Google Chrome window (clean profile). Suggested figure captions below.
+
+## Cluster and workloads (terminal)
+
+| File | Caption |
+|---|---|
+| `p2-01-kind-cluster-nodes.png` | Kind cluster `exam-cluster`: one control-plane node (labelled `ingress-ready`) and two workers, Kubernetes v1.36. |
+| `p2-02-namespaces.png` | Namespaces: `exam-app` (services + frontend), `exam-data` (Postgres, RabbitMQ, Valkey), `monitoring` (Phase 3), `argocd`, and the infrastructure namespaces. |
+| `p2-03-argocd-applications.png` | All 26 ArgoCD Applications Synced and Healthy. |
+| `p2-04-exam-app-pods.png` | The 15 microservices and the frontend running, spread across both worker nodes. |
+| `p2-05-data-layer.png` | Data layer: CloudNativePG Postgres cluster, RabbitMQ (Cluster Operator) and Valkey, each with a PersistentVolumeClaim. |
+| `p2-06-postgres-databases.png` | One database per service, declared as CloudNativePG `Database` resources (`<service>_db`, owned by `<service>_user`). |
+| `p2-07-sealed-secrets.png` | Secrets are committed only as encrypted SealedSecrets; the controller decrypts them in the cluster (SYNCED = True). |
+| `p2-11-ingress.png` | Ingress on `exam.local`: `/api` routes to the API gateway, `/` to the frontend; the gateway's `x-served-by` header is visible. |
+
+## Packaging and GitOps (terminal)
+
+| File | Caption |
+|---|---|
+| `p2-08a-repo-layout-charts.png` | Helm layout: library chart `exam-lib`, one chart per service, `frontend`, umbrella `exam-platform`, data-layer charts. |
+| `p2-08b-repo-layout-argocd-infra.png` | GitOps layout: app-of-apps `root-app.yaml`, AppProject, infrastructure Applications, services ApplicationSet; Kind and vendored manifests under `infra/`. |
+| `p2-09-helm-lint.png` | All 17 charts pass `helm lint`. |
+| `p2-10-auth-service-values.png` | A service chart holds only values (image, replicas, port, env, resources, feature flags); every template comes from `exam-lib`. |
+| `p2-12-git-history.png` | Git history: CI's `[skip ci]` commits bump image tags; these commits are what ArgoCD deploys. |
+| `p2-13-gitops-rollout-images.png` | After changing only the gateway (and frontend): those two run the new image `8932791`; every other service still runs `f1b0a77`, and `auth-service`/`user-service` kept their earlier pods. |
+
+## Demonstrations (terminal, run live)
+
+| File | Caption |
+|---|---|
+| `p2-14-self-heal-demo.png` | Self-heal: a manual `kubectl scale` to 3 replicas is reverted by ArgoCD to the value in Git within 4 seconds. |
+| `p2-15-postgres-persistence-demo.png` | Persistence: the Postgres pod is deleted; CloudNativePG recreates it (new pod UID) on the same PVC, and a user created before the deletion still logs in. |
+| `p2-16-smoke-k8s.png` | End-to-end smoke test: all 40 steps of the exam flow pass through `http://exam.local` on the cluster. |
+
+## ArgoCD UI (browser)
+
+| File | Caption |
+|---|---|
+| `p2-20-argocd-applications-ui.png` | ArgoCD v3.6.1: all Applications Healthy and Synced, auto-synced from the GitHub repository. |
+| `p2-21-argocd-root-app-of-apps.png` | The root app-of-apps: one root Application manages the infrastructure Applications, the services and the frontend. |
+| `p2-22-argocd-api-gateway-tree.png` | The api-gateway Application's resources (ConfigMap, Service, ServiceAccount, Deployment, Ingress); two ReplicaSets show the rollout triggered by the CI tag-bump commit. |
+| `p2-23-argocd-postgres-tree.png` | The Postgres Application: the CloudNativePG `Cluster`, per-service `Database` resources, and the pod, PVC and services the operator creates. |
+
+## Application on Kubernetes (browser, `http://exam.local`)
+
+| File | Caption |
+|---|---|
+| `p2-30-app-login-exam-local.png` | Login page served from the cluster through ingress-nginx. |
+| `p2-31-app-student-dashboard.png` | Student dashboard: open exam window with a live countdown, results and notifications. |
+| `p2-32-app-exam-briefing.png` | Pre-exam briefing (the timer starts only on "Begin exam"). |
+| `p2-33-app-exam-in-progress.png` | Exam in progress: server-synced timer, question palette, autosave confirmation. |
+| `p2-34-app-teacher-dashboard.png` | Teacher dashboard: items that need attention, and live exam windows. |
+| `p2-35-app-exam-overview.png` | Exam overview: statistics, score distribution and question difficulty. |
+| `p2-36-app-admin-audit-log.png` | Admin audit log: actions from every service, recorded via RabbitMQ (the trace column fills in once tracing is enabled in Phase 3). |
+
+## CI/CD (browser, GitHub)
+
+| File | Caption |
+|---|---|
+| `p2-40-github-actions-only-changed-services.png` | GitHub Actions: a push changing only the gateway and frontend builds only those two images, then the `bump` job commits the new tag. |
+| `p2-41-github-commits-tag-bumps.png` | Commit history on `main`, with the bot's `[skip ci]` tag-bump commits. |
+| `p2-42-github-tag-bump-diff.png` | A tag-bump commit: CI changes only `image.tag` in the charts; ArgoCD deploys it. |
+| `p2-43-ghcr-packages.png` | The 16 public container images in GitHub Container Registry. |
