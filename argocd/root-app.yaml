@@ -1,0 +1,29 @@
+# App-of-apps. The ONLY manifest applied by hand (after scripts/cluster-up.sh):
+#   kubectl apply -f argocd/root-app.yaml
+# It syncs the AppProject, the infra Applications, the services ApplicationSet and the frontend,
+# in sync-wave order (child Application health is checked, see infra/argocd/argocd-cm-patch.yaml).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default   # the "exam" project is created by this app, so root itself lives in "default"
+  source:
+    repoURL: https://github.com/tsheringphuntsho18/Online_Examination_Platform.git
+    targetRevision: main
+    path: argocd
+    directory:
+      recurse: true
+      include: '{projects/*.yaml,infra/*.yaml,appset-services.yaml,frontend.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

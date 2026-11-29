@@ -1,0 +1,18 @@
+apiVersion: v2
+name: exam-platform
+description: Umbrella chart — every service + the frontend (data layer and operators are separate, see argocd/infra)
+type: application
+version: 0.1.0
+dependencies:
+  - name: api-gateway
+    version: 0.1.0
+    repository: file://../services/api-gateway
+    condition: api-gateway.enabled
+  - name: auth-service
+    version: 0.1.0
+    repository: file://../services/auth-service
+    condition: auth-service.enabled
+  - name: user-service
+    version: 0.1.0
+    repository: file://../services/user-service
+    condition: user-service.enabled

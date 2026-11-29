@@ -1,0 +1,50 @@
+# One Application per directory under charts/services/ (git directory generator).
+# Sync-wave annotation: api-gateway/auth/user = 0, the rest = 1. Note: ArgoCD does not order
+# ApplicationSet-generated Applications by wave (that needs progressive syncs, which disable auto-sync);
+# ordering of infra before apps is guaranteed by the root app, and services retry their dependencies.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: services
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/tsheringphuntsho18/Online_Examination_Platform.git
+        revision: main
+        directories:
+          - path: charts/services/*
+  template:
+    metadata:
+      name: '{{ .path.basename }}'
+      labels:
+        app.kubernetes.io/part-of: exam-platform
+        exam/tier: '{{ if has .path.basename (list "api-gateway" "auth-service" "user-service") }}core{{ else }}services{{ end }}'
+      annotations:
+        argocd.argoproj.io/sync-wave: '{{ if has .path.basename (list "api-gateway" "auth-service" "user-service") }}0{{ else }}1{{ end }}'
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: exam
+      source:
+        repoURL: https://github.com/tsheringphuntsho18/Online_Examination_Platform.git
+        targetRevision: main
+        path: '{{ .path.path }}'
+        helm:
+          releaseName: '{{ .path.basename }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: exam-app
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+        retry:
+          limit: 10
+          backoff: { duration: 10s, factor: 2, maxDuration: 3m }

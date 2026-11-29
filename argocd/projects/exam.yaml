@@ -1,0 +1,30 @@
+# Limits what the platform's Applications may deploy: only this repo + the pinned chart repos,
+# only into the platform / infra namespaces.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: exam
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  description: Online Examination Platform (DSO202)
+  sourceRepos:
+    - https://github.com/tsheringphuntsho18/Online_Examination_Platform.git
+    - https://charts.jetstack.io
+    - https://bitnami.github.io/sealed-secrets
+    - https://cloudnative-pg.github.io/charts
+    - https://valkey.io/valkey-helm/
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: exam-app }
+    - { server: https://kubernetes.default.svc, namespace: exam-data }
+    - { server: https://kubernetes.default.svc, namespace: monitoring }
+    - { server: https://kubernetes.default.svc, namespace: cert-manager }
+    - { server: https://kubernetes.default.svc, namespace: cnpg-system }
+    - { server: https://kubernetes.default.svc, namespace: rabbitmq-system }
+    - { server: https://kubernetes.default.svc, namespace: kube-system }   # sealed-secrets controller (kubeseal default)
+  # Operators and the namespaces app need cluster-scoped kinds (CRDs, ClusterRoles, webhooks, Namespaces).
+  clusterResourceWhitelist:
+    - { group: '*', kind: '*' }
+  namespaceResourceWhitelist:
+    - { group: '*', kind: '*' }

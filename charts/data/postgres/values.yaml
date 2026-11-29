@@ -1,0 +1,25 @@
+cluster:
+  name: exam-pg              # services connect to exam-pg-rw.exam-data.svc:5432
+  instances: 1
+  storageSize: 2Gi           # PVC (Kind's default local-path storage class)
+  maxConnections: "300"
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+# Same list as SERVICE_DATABASES in docker-compose.yml: <name>_db owned by <name>_user.
+# Each role's password comes from the SealedSecret "pg-role-<name>" (scripts/seal-secrets.sh).
+databases:
+  - auth
+  - user
+  - course
+  - question
+  - exam
+  - scheduling
+  - submission
+  - grading
+  - manual_grading
+  - result
+  - proctoring
+  - notification
+  - analytics

@@ -14,7 +14,9 @@ const T = { token: teacher.accessToken };
 
 const { exam, course } = await r.step('find seeded course + exam', async () => {
   const course = (await api('GET', '/api/courses', T)).data.courses.find((c) => c.code === 'DSO202');
-  const exam = (await api('GET', `/api/exams?courseId=${course.id}`, T)).data.exams.find((e) => e.status === 'published');
+  const published = (await api('GET', `/api/exams?courseId=${course.id}`, T)).data.exams.filter((e) => e.status === 'published');
+  // Prefer the seeded exam; never depend on exams people created by hand.
+  const exam = published.find((e) => e.title === 'DSO202 Kubernetes Quiz') ?? published.sort((a, b) => b.questionCount - a.questionCount)[0];
   assert(course && exam, 'run `make seed` first');
   return { exam, course };
 });
@@ -30,9 +32,10 @@ const S = await r.step('fresh student enrolled + new open window', async () => {
 
 const before = await r.step('start exam and autosave two answers', async () => {
   const { data } = await api('POST', '/api/sessions', { token: S.token, body: { scheduleId: S.scheduleId }, expect: 201 });
+  const pick = (q) => (q.type === 'mcq' ? q.options[0].id : q.type === 'true_false' ? true : 'saved before the crash');
   const [q1, q2] = data.questions;
-  await api('PUT', `/api/submissions/${data.attempt.id}/answers/${q1.id}`, { token: S.token, body: { answer: q1.options?.[0]?.id ?? true } });
-  await api('PUT', `/api/submissions/${data.attempt.id}/answers/${q2.id}`, { token: S.token, body: { answer: q2.options?.[1]?.id ?? false } });
+  await api('PUT', `/api/submissions/${data.attempt.id}/answers/${q1.id}`, { token: S.token, body: { answer: pick(q1) } });
+  await api('PUT', `/api/submissions/${data.attempt.id}/answers/${q2.id}`, { token: S.token, body: { answer: pick(q2) } });
   return data;
 });
 
@@ -52,8 +55,9 @@ await r.step('student resumes the same attempt with answers and less (but not re
 });
 
 await r.step('student keeps working and submits; attempt is graded', async () => {
-  const q3 = before.questions[2];
-  await api('PUT', `/api/submissions/${before.attempt.id}/answers/${q3.id}`, { token: S.token, body: { answer: q3.options?.[0]?.id ?? 'answer' } });
+  const q3 = before.questions.at(-1); // works for any exam length
+  const answer = q3.type === 'mcq' ? q3.options[0].id : q3.type === 'true_false' ? true : 'answer after restart';
+  await api('PUT', `/api/submissions/${before.attempt.id}/answers/${q3.id}`, { token: S.token, body: { answer } });
   await api('POST', `/api/submissions/${before.attempt.id}/submit`, { token: S.token, expect: 202 });
   await poll(async () => (await api('GET', `/api/grading/attempts/${before.attempt.id}`, T)).data.grading, { what: 'grading' });
 });

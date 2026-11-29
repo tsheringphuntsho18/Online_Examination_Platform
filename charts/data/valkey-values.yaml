@@ -1,0 +1,15 @@
+# Values for the official Valkey chart (valkey/valkey 1.0.0), standalone: a Deployment + PVC.
+# Redis-compatible: services use ioredis with REDIS_URL=redis://default:<pw>@valkey.exam-data.svc:6379/<db>.
+fullnameOverride: valkey
+persistence:
+  enabled: true
+  size: 1Gi
+auth:
+  enabled: true
+  usersExistingSecret: valkey-users    # SealedSecret, key "default"
+  aclUsers:
+    default:
+      permissions: "~* &* +@all"
+resources:
+  requests: { cpu: 25m, memory: 32Mi }
+  limits: { memory: 128Mi }

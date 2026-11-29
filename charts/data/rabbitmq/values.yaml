@@ -1,0 +1,9 @@
+name: exam-rabbitmq          # services connect to exam-rabbitmq.exam-data.svc:5672
+replicas: 1
+image: rabbitmq:4.1.7-management
+storage: 1Gi
+resources:
+  requests: { cpu: 100m, memory: 384Mi }
+  limits: { memory: 512Mi }
+# Credentials come from the SealedSecret "rabbitmq-default-user" (scripts/seal-secrets.sh).
+defaultUserSecret: rabbitmq-default-user

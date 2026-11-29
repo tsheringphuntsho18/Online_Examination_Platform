@@ -1,0 +1,22 @@
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata:
+  name: {{ .Values.name }}
+  labels:
+    app.kubernetes.io/part-of: exam-platform
+    app.kubernetes.io/component: message-broker
+spec:
+  replicas: {{ .Values.replicas }}
+  image: {{ .Values.image }}
+  resources:
+    {{- toYaml .Values.resources | nindent 4 }}
+  persistence:
+    storage: {{ .Values.storage }}
+  # The operator's default grace period is 7 days (for safe queue sync); far too long for a laptop cluster.
+  terminationGracePeriodSeconds: 30
+  rabbitmq:
+    additionalPlugins:
+      - rabbitmq_prometheus   # queue depth for the Phase 3 autoscaling of auto-grading (grading.queue)
+  secretBackend:
+    externalSecret:
+      name: {{ .Values.defaultUserSecret }}

@@ -2,3 +2,5 @@ node_modules/
 dist/
 .env
 *.log
+# Helm dependency archives (ArgoCD / `helm dependency build` recreate them from Chart.lock)
+charts/**/charts/*.tgz

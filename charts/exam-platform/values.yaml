@@ -1,0 +1,9 @@
+# Umbrella values: toggle services and override any service value under its name, e.g.
+#   helm install exam charts/exam-platform -n exam-app --set auth-service.image.tag=dev
+# Every sub-chart reads its own charts/services/<svc>/values.yaml first.
+api-gateway:
+  enabled: true
+auth-service:
+  enabled: true
+user-service:
+  enabled: true

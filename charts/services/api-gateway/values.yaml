@@ -1,0 +1,33 @@
+# api-gateway — only image, replicas, port, env, resources and feature flags live here.
+# Everything else comes from charts/exam-lib. CI rewrites image.tag on every build.
+image:
+  repository: ghcr.io/tsheringphuntsho18/online_examination_platform/api-gateway
+  tag: bootstrap
+  pullPolicy: IfNotPresent
+replicaCount: 1
+port: 3000
+
+# Non-secret settings (merged over the common env). Secrets come from the "api-gateway-secret" SealedSecret.
+env:
+  RATE_LIMIT_ENABLED: "true"
+  RATE_LIMIT_WINDOW_MS: "60000"
+  RATE_LIMIT_MAX: "1200"
+  AUTH_RATE_LIMIT_MAX: "60"
+  # trust ingress-nginx (pod network) for X-Forwarded-For
+  TRUST_PROXY: "loopback, linklocal, uniquelocal"
+
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { cpu: 250m, memory: 256Mi }
+
+ingress:
+  enabled: true
+  host: exam.local
+  paths:
+    - path: /api
+hpa:
+  enabled: false
+serviceMonitor:
+  enabled: false
+pdb:
+  enabled: false

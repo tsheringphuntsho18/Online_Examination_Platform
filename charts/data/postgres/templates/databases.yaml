@@ -1,0 +1,16 @@
+{{- range .Values.databases }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: db-{{ . | replace "_" "-" }}
+  labels:
+    app.kubernetes.io/part-of: exam-platform
+spec:
+  cluster:
+    name: {{ $.Values.cluster.name }}
+  name: {{ . }}_db
+  owner: {{ . }}_user
+  ensure: present
+  databaseReclaimPolicy: retain
+{{- end }}

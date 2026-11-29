@@ -1,0 +1,31 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Values.cluster.name }}
+  labels:
+    app.kubernetes.io/part-of: exam-platform
+    app.kubernetes.io/component: database
+spec:
+  instances: {{ .Values.cluster.instances }}
+  enableSuperuserAccess: false
+  storage:
+    size: {{ .Values.cluster.storageSize }}
+  resources:
+    {{- toYaml .Values.cluster.resources | nindent 4 }}
+  postgresql:
+    parameters:
+      max_connections: {{ .Values.cluster.maxConnections | quote }}
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+  # Declarative per-service login roles (password from a Secret, reloaded on change).
+  managed:
+    roles:
+      {{- range .Values.databases }}
+      - name: {{ . }}_user
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pg-role-{{ . | replace "_" "-" }}
+      {{- end }}

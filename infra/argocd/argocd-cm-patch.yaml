@@ -1,0 +1,19 @@
+# Applied by scripts/cluster-up.sh on top of the stock ArgoCD install.
+data:
+  # Poll Git every 60s (a GitHub webhook cannot reach a local Kind cluster).
+  timeout.reconciliation: 60s
+  # Health of child Applications, so the app-of-apps waits for each sync wave to be Healthy
+  # (ArgoCD removed this built-in check in 1.8).
+  resource.customizations.health.argoproj.io_Application: |
+    hs = {}
+    hs.status = "Progressing"
+    hs.message = ""
+    if obj.status ~= nil and obj.status.health ~= nil then
+      hs.status = obj.status.health.status
+      if obj.status.health.message ~= nil then
+        hs.message = obj.status.health.message
+      end
+    end
+    return hs
+  # Track resources by annotation, not by the app.kubernetes.io/instance label (our charts use that label in selectors).
+  application.resourceTrackingMethod: annotation

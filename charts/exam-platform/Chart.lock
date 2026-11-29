@@ -1,0 +1,12 @@
+dependencies:
+- name: api-gateway
+  repository: file://../services/api-gateway
+  version: 0.1.0
+- name: auth-service
+  repository: file://../services/auth-service
+  version: 0.1.0
+- name: user-service
+  repository: file://../services/user-service
+  version: 0.1.0
+digest: sha256:a7bf0f6a73fb0c0faa99131c93c7571604ad2759c603b27d030357aa7b645f10
+generated: "2026-11-30T00:20:58.246541748+06:00"

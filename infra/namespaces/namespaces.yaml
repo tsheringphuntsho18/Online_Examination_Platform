@@ -1,0 +1,24 @@
+# Namespaces managed by ArgoCD (argocd itself is created by scripts/cluster-up.sh).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: exam-app
+  labels:
+    app.kubernetes.io/part-of: exam-platform
+    exam/tier: app
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: exam-data
+  labels:
+    app.kubernetes.io/part-of: exam-platform
+    exam/tier: data
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    app.kubernetes.io/part-of: exam-platform
+    exam/tier: monitoring # empty until Phase 3

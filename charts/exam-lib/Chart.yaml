@@ -1,0 +1,5 @@
+apiVersion: v2
+name: exam-lib
+description: Shared templates for every Online Examination Platform service (Deployment, Service, ConfigMap, Secret ref, ServiceAccount, Ingress, HPA, ServiceMonitor, PDB)
+type: library
+version: 0.1.0
