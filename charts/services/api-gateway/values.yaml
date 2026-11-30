@@ -4,7 +4,7 @@ image:
   repository: ghcr.io/tsheringphuntsho18/online_examination_platform/api-gateway
   tag: "ea346e1"
   pullPolicy: IfNotPresent
-replicaCount: 2   # Phase 4: critical service, one replica per worker node
+replicaCount: 2   # ignored while hpa.enabled (Phase 5: HPA min 2 keeps one replica per worker)
 port: 3000
 # Non-secret settings (merged over the common env). Secrets come from the "api-gateway-secret" SealedSecret.
 env:
@@ -24,8 +24,17 @@ ingress:
     secretName: exam-local-tls   # Phase 4: issued by cert-manager (infra/tls/), HTTP → HTTPS redirect
   paths:
     - path: /api
+# Phase 5 tuning (docs/tuning-log.md #5): the gateway is the first bottleneck (CPU-throttled 32 % at 350 VUs with
+# 2 × 500m while the VM had 22 % idle) → scale out on CPU. AverageValue, not Utilization: the request (50m) is tiny.
 hpa:
-  enabled: false
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: AverageValue, averageValue: 350m }
 serviceMonitor:
   enabled: true
 pdb:

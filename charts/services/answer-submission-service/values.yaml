@@ -30,7 +30,9 @@ hpa:
     - type: Pods
       pods:
         metric: { name: answer_saves_per_second }
-        target: { type: AverageValue, averageValue: "50" }
+        # Phase 5 tuning (docs/tuning-log.md #6): 50 → 10. Measured: a 500m pod saturates at ≈ 10–12 saves/s
+        # (CPU-throttled 18 % at 350 VUs), so the old target never triggered.
+        target: { type: AverageValue, averageValue: "10" }
 serviceMonitor:
   enabled: true
 pdb:

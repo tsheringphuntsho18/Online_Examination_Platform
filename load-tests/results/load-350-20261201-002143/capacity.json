@@ -1,0 +1,195 @@
+{
+  "vus": 350,
+  "start": 1796062907,
+  "end": 1796063525,
+  "services": {
+    "analytics-audit-service": {
+      "cpu_avg_cores": 0.041,
+      "cpu_peak_cores": 0.124,
+      "mem_peak_mib": 59,
+      "p95_peak_ms": 338,
+      "requests": 185,
+      "error_rate": 0.0
+    },
+    "answer-submission-service": {
+      "cpu_avg_cores": 0.429,
+      "cpu_peak_cores": 0.64,
+      "mem_peak_mib": 139,
+      "p95_peak_ms": 3345,
+      "requests": 12579,
+      "error_rate": 0.00165
+    },
+    "api-gateway": {
+      "cpu_avg_cores": 0.563,
+      "cpu_peak_cores": 0.855,
+      "mem_peak_mib": 149,
+      "p95_peak_ms": 10000,
+      "requests": 14622,
+      "error_rate": 0.00028
+    },
+    "auth-service": {
+      "cpu_avg_cores": 0.18,
+      "cpu_peak_cores": 1.309,
+      "mem_peak_mib": 130,
+      "p95_peak_ms": 4114,
+      "requests": 691,
+      "error_rate": 0.0
+    },
+    "auto-grading-service": {
+      "cpu_avg_cores": 0.041,
+      "cpu_peak_cores": 0.139,
+      "mem_peak_mib": 67,
+      "p95_peak_ms": 419,
+      "requests": 185,
+      "error_rate": 0.0
+    },
+    "course-service": {
+      "cpu_avg_cores": 0.036,
+      "cpu_peak_cores": 0.157,
+      "mem_peak_mib": 67,
+      "p95_peak_ms": 380,
+      "requests": 892,
+      "error_rate": 0.0
+    },
+    "exam-management-service": {
+      "cpu_avg_cores": 0.06,
+      "cpu_peak_cores": 0.207,
+      "mem_peak_mib": 68,
+      "p95_peak_ms": 1802,
+      "requests": 862,
+      "error_rate": 0.0
+    },
+    "exam-session-service": {
+      "cpu_avg_cores": 0.199,
+      "cpu_peak_cores": 0.688,
+      "mem_peak_mib": 244,
+      "p95_peak_ms": 4402,
+      "requests": 2028,
+      "error_rate": 0.0
+    },
+    "frontend": {
+      "cpu_avg_cores": 0.0,
+      "cpu_peak_cores": 0.001,
+      "mem_peak_mib": 11,
+      "p95_peak_ms": 0,
+      "requests": 0,
+      "error_rate": 0.0
+    },
+    "manual-grading-service": {
+      "cpu_avg_cores": 0.032,
+      "cpu_peak_cores": 0.055,
+      "mem_peak_mib": 67,
+      "p95_peak_ms": 675,
+      "requests": 185,
+      "error_rate": 0.0
+    },
+    "notification-service": {
+      "cpu_avg_cores": 0.027,
+      "cpu_peak_cores": 0.044,
+      "mem_peak_mib": 62,
+      "p95_peak_ms": 218,
+      "requests": 185,
+      "error_rate": 0.0
+    },
+    "proctoring-service": {
+      "cpu_avg_cores": 0.072,
+      "cpu_peak_cores": 0.134,
+      "mem_peak_mib": 67,
+      "p95_peak_ms": 956,
+      "requests": 1074,
+      "error_rate": 0.0
+    },
+    "question-bank-service": {
+      "cpu_avg_cores": 0.041,
+      "cpu_peak_cores": 0.13,
+      "mem_peak_mib": 64,
+      "p95_peak_ms": 675,
+      "requests": 876,
+      "error_rate": 0.0
+    },
+    "result-service": {
+      "cpu_avg_cores": 0.044,
+      "cpu_peak_cores": 0.118,
+      "mem_peak_mib": 63,
+      "p95_peak_ms": 1975,
+      "requests": 539,
+      "error_rate": 0.00191
+    },
+    "scheduling-service": {
+      "cpu_avg_cores": 0.059,
+      "cpu_peak_cores": 0.302,
+      "mem_peak_mib": 69,
+      "p95_peak_ms": 1651,
+      "requests": 803,
+      "error_rate": 0.00128
+    },
+    "user-service": {
+      "cpu_avg_cores": 0.027,
+      "cpu_peak_cores": 0.103,
+      "mem_peak_mib": 63,
+      "p95_peak_ms": 229,
+      "requests": 536,
+      "error_rate": 0.0
+    }
+  },
+  "hpa": {
+    "exam-session-service": {
+      "min": 2,
+      "max_reached": 4,
+      "scale_up_at_s": 105,
+      "back_to_min_at_s": 600,
+      "scaled_for_s": 495
+    },
+    "answer-submission-service": {
+      "min": 2,
+      "max_reached": 2,
+      "scale_up_at_s": null,
+      "back_to_min_at_s": null,
+      "scaled_for_s": null
+    },
+    "auto-grading-service": {
+      "min": 1,
+      "max_reached": 1,
+      "scale_up_at_s": null,
+      "back_to_min_at_s": null,
+      "scaled_for_s": null
+    }
+  },
+  "nodes": {
+    "172.20.0.2:9100": {
+      "cpu_peak": 0.942,
+      "cpu_avg": 0.772,
+      "mem_peak": 0.928
+    },
+    "172.20.0.3:9100": {
+      "cpu_peak": 0.937,
+      "cpu_avg": 0.769,
+      "mem_peak": 0.927
+    },
+    "172.20.0.4:9100": {
+      "cpu_peak": 0.934,
+      "cpu_avg": 0.768,
+      "mem_peak": 0.924
+    }
+  },
+  "grading_queue_peak": 4,
+  "k6": {
+    "requests": 14933,
+    "rps": 24.89768412008321,
+    "failed_rate": 0.0442643809013594,
+    "submits_ok": 344,
+    "submits_failed": 0,
+    "p95_ms": {
+      "login": 10559.604662100004,
+      "list_exams": 5231.867874550002,
+      "start": 8016.3092580500015,
+      "questions": 5052.943405449996,
+      "autosave": 9876.755758599986,
+      "proctor": 4054.227695249997,
+      "submit": 3379.65941735,
+      "poll": 2383.5356960999998,
+      "result": 589.5114398499996
+    },
+    "thresholds_ok": false
+  }
+}

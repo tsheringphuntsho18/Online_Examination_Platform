@@ -10,7 +10,7 @@ Helm values and applied by ArgoCD. The tests are scripted (`scripts/ha-test.sh`,
 
 | Service | Replicas | Spread | PDB | Why critical |
 |---|---|---|---|---|
-| api-gateway | 2 | anti-affinity (preferred) + topologySpread, 1 per worker | minAvailable 1 | every request |
+| api-gateway | 2 (Phase 5: HPA 2–4 on CPU) | anti-affinity (preferred) + topologySpread, 1 per worker | minAvailable 1 | every request |
 | auth-service | 2 | same | minAvailable 1 | login, token refresh |
 | exam-session-service | HPA 2–10 | same | minAvailable 1 | start/resume exam, server clock |
 | answer-submission-service | HPA 2–8 | same | minAvailable 1 | autosave, final submit |
@@ -99,6 +99,7 @@ pods, even during a rollout (`infra/namespaces/quotas.yaml`).
 | One surge pod per Deployment | 15 | 15 × 50m | 15 × 128Mi | 15 × 500m | 15 × 256Mi |
 | Frontend (+ surge) | 2 | 2 × 10m | 2 × 32Mi | 2 × 100m | 2 × 64Mi |
 | **Total → quota** | 55 → **60** | 2.67 → **3** | 6 848Mi → **7Gi** | 26.7 → **28** | 13 696Mi → **14Gi** |
+| Phase 5: gateway HPA max 4, auth limit 1 core | 57 → **64** | 2.77 → **3** | 7 104Mi → **7.5Gi** | 28.7 → **32** | 14 208Mi → **15Gi** |
 
 | Namespace | Pods | CPU req | Mem req | CPU limit | Mem limit | Storage |
 |---|---|---|---|---|---|---|

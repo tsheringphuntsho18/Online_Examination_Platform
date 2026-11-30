@@ -53,7 +53,7 @@ spec:
   # Only for the HPA services: on the others it would also ignore a replicaCount change in Git (Phase 4 found that
   # api-gateway/auth-service stayed at 1 replica despite replicaCount: 2).
   templatePatch: |
-    {{- if has .path.basename (list "exam-session-service" "answer-submission-service" "auto-grading-service") }}
+    {{- if has .path.basename (list "api-gateway" "exam-session-service" "answer-submission-service" "auto-grading-service") }}
     spec:
       ignoreDifferences:
         - group: apps

@@ -422,6 +422,7 @@ kbd {
 .nav-item.active { background: var(--sidebar-active); color: #fff; box-shadow: inset 3px 0 0 #60a5fa; }
 .nav-item .nav-count { margin-left: auto; font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; background: #3b82f6; color: #fff; }
 .sidebar-foot { margin-top: auto; padding: 0.75rem 0.65rem 0; font-size: 0.75rem; color: var(--sidebar-muted); border-top: 1px solid #1e293b; }
+.release-tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; color: var(--sidebar-text, #e2e8f0); background: rgba(148, 163, 184, 0.18); }
 
 .main { display: flex; flex-direction: column; min-width: 0; }
 .topbar {

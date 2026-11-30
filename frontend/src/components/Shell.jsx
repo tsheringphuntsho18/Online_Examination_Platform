@@ -1,6 +1,7 @@
 // App shell: sidebar navigation (role-based), top bar with notifications, theme and user menu.
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { RELEASE } from '../version.js';
 import {
   Bell,
   BookOpen,
@@ -233,7 +234,10 @@ export function Shell({ children }) {
             ))}
           </div>
         ))}
-        <div className="sidebar-foot">DSO202 · Online Examination Platform</div>
+        <div className="sidebar-foot">
+          DSO202 · Online Examination Platform
+          <span className="release-tag" title="Release label (frontend/src/version.js)">{RELEASE}</span>
+        </div>
       </aside>
       {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
       <div className="main">

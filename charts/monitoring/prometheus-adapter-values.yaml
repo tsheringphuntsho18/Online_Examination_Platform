@@ -36,6 +36,32 @@ rules:
         matches: ^answer_saves_total$
         as: answer_saves_per_second
       metricsQuery: sum by (<<.GroupBy>>) (rate(answer_saves_total{<<.LabelMatchers>>}[1m]))
+  # Phase 5: also serve the resource metrics API (metrics.k8s.io) from the cAdvisor data Prometheus already scrapes,
+  # instead of installing metrics-server: CPU-based HPAs (api-gateway) and `kubectl top` need it.
+  resource:
+    cpu:
+      containerQuery: |
+        sum by (<<.GroupBy>>) (rate(container_cpu_usage_seconds_total{container!="",container!="POD",<<.LabelMatchers>>}[2m]))
+      nodeQuery: |
+        sum by (<<.GroupBy>>) (rate(container_cpu_usage_seconds_total{container!="",container!="POD",<<.LabelMatchers>>}[2m]))
+      resources:
+        overrides:
+          node: { resource: node }
+          namespace: { resource: namespace }
+          pod: { resource: pod }
+      containerLabel: container
+    memory:
+      containerQuery: |
+        sum by (<<.GroupBy>>) (container_memory_working_set_bytes{container!="",container!="POD",<<.LabelMatchers>>})
+      nodeQuery: |
+        sum by (<<.GroupBy>>) (container_memory_working_set_bytes{container!="",container!="POD",<<.LabelMatchers>>})
+      resources:
+        overrides:
+          node: { resource: node }
+          namespace: { resource: namespace }
+          pod: { resource: pod }
+      containerLabel: container
+    window: 2m
   external:
     # auto-grading: messages ready in RabbitMQ's grading.queue (scraped from the broker in exam-data, so not
     # namespaced: the HPA in exam-app can read it).

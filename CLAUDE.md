@@ -166,6 +166,8 @@ scripts/load.mjs            HPA load (attempts = STUDENTS × WINDOWS; SAVES_PER_
 
 ## HA and security (Phase 4)
 - Critical services (gateway, auth, exam-session, answer-submission): ≥ 2 replicas, `pdb.enabled`, `topologySpread: true`.
+  HPAs: exam-session, answer-submission, auto-grading (custom/external metrics) and api-gateway (CPU, Phase 5; the
+  resource metrics API is served by Prometheus Adapter). Phase 5 tuning values and why: `docs/tuning-log.md`.
   New critical service → same three flags. Everything else: 1 replica (laptop memory), documented in values.
 - **New service-to-service call → add the caller to `internalCallers` in `charts/platform-policies/values.yaml`**
   (default-deny ingress, otherwise the call times out). New store client → the store's `clients` list. Then `make netpol-test`.

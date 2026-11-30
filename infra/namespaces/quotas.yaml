@@ -3,21 +3,21 @@
 # always add pods during a rollout. The LimitRange fills in requests/limits for any container a chart leaves
 # unset (init containers, operator sidecars); with a ResourceQuota on limits, such a pod would otherwise be rejected.
 #
-# exam-app at max: gateway 2 + auth 2 + exam-session 10 + answer-submission 8 + auto-grading 6 + 10 others × 1
-#   = 38 service pods (50m/128Mi req, 500m/256Mi lim) + 15 surge pods + frontend 1 (+1 surge) (10m/32Mi, 100m/64Mi)
-#   requests.cpu 53×50m + 2×10m = 2.67 → 3      requests.memory 53×128Mi + 2×32Mi = 6 848Mi → 7Gi
-#   limits.cpu   53×500m + 2×100m = 26.7 → 28   limits.memory   53×256Mi + 2×64Mi = 13 696Mi → 14Gi
-#   pods 55 → 60
+# exam-app at max: gateway 4 (Phase 5 HPA) + auth 2 + exam-session 10 + answer-submission 8 + auto-grading 6 + 10 others × 1
+#   = 40 service pods (50m/128Mi req, 500m/256Mi lim; auth limit 1 core) + 15 surge pods + frontend 1 (+1 surge)
+#   requests.cpu 55×50m + 2×10m = 2.77 → 3      requests.memory 55×128Mi + 2×32Mi = 7 104Mi → 7.5Gi
+#   limits.cpu   55×500m + 2×0.5 (auth) + 2×100m = 28.7 → 32   limits.memory 55×256Mi + 2×64Mi = 14 208Mi → 15Gi
+#   pods 57 → 64
 apiVersion: v1
 kind: ResourceQuota
 metadata: { name: exam-app-quota, namespace: exam-app }
 spec:
   hard:
-    pods: "60"
+    pods: "64"
     requests.cpu: "3"
-    requests.memory: 7Gi
-    limits.cpu: "28"
-    limits.memory: 14Gi
+    requests.memory: 7680Mi
+    limits.cpu: "32"
+    limits.memory: 15Gi
 ---
 apiVersion: v1
 kind: LimitRange

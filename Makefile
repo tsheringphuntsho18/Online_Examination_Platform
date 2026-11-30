@@ -5,7 +5,7 @@ SERVICE ?=
         cluster-up cluster-down root-app kind-load seal-secrets seed-k8s smoke-k8s charts \
         load-k8s dashboards grafana prometheus alertmanager jaeger \
         netpol-test ha-test trust-ca \
-        seed-load load-100 load-250 load-500 load-500-chaos chaos
+        seed-load load-100 load-250 load-350 load-500 load-500-chaos chaos
 
 help:
 	@echo "make up        build + start everything (creates .env from .env.example if missing)"
@@ -40,7 +40,7 @@ help:
 	@echo ""
 	@echo "Load and capacity (Phase 5, docs/capacity-plan.md, docs/demo.md):"
 	@echo "make seed-load        500 load-test students + LOAD500 course + exam, window opening now (OPEN_AT=+10m ...)"
-	@echo "make load-100|load-250|load-500   in-cluster k6 exam journey → load-tests/results/"
+	@echo "make load-100|load-250|load-350|load-500   in-cluster k6 exam journey → load-tests/results/"
 	@echo "make load-500-chaos   500 VUs while scripts/chaos.sh deletes pods and restarts Redis"
 
 env:
@@ -145,6 +145,9 @@ load-100:
 
 load-250:
 	./scripts/k6-run.sh 250
+
+load-350:
+	./scripts/k6-run.sh 350
 
 load-500:
 	./scripts/k6-run.sh 500
