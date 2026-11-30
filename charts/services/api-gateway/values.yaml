@@ -2,7 +2,7 @@
 # Everything else comes from charts/exam-lib. CI rewrites image.tag on every build.
 image:
   repository: ghcr.io/tsheringphuntsho18/online_examination_platform/api-gateway
-  tag: "7d6430f"
+  tag: "ea346e1"
   pullPolicy: IfNotPresent
 replicaCount: 2   # Phase 4: critical service, one replica per worker node
 port: 3000
