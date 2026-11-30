@@ -121,7 +121,7 @@ windows. Every student then starts an attempt in every window, so the active att
 kubectl get hpa -n exam-app -w                              # terminal 1
 make load-k8s                                               # 300 active attempts → exam-session 2 → 3
 STUDENTS=40 WINDOWS=15 make load-k8s                        # 600 → 6 replicas
-SAVES_PER_SEC=150 SAVE_SECONDS=240 make load-k8s            # + autosaves → answer-submission 2 → 3
+SAVES_PER_SEC=150 SAVE_SECONDS=240 make load-k8s            # + autosaves (a laptop reaches ~10/s: metric live, no scale-up)
 SUBMIT=true STUDENTS=40 WINDOWS=15 make load-k8s            # submit 600 at once → grading.queue → auto-grading
 ```
 

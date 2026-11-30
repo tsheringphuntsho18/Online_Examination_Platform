@@ -28,3 +28,8 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+    # Without retry, one failed/terminated sync makes auto-sync skip that commit for good
+    # ("failed previous sync attempt ... will not retry") and the monitoring apps never update.
+    retry:
+      limit: 10
+      backoff: { duration: 30s, factor: 2, maxDuration: 5m }

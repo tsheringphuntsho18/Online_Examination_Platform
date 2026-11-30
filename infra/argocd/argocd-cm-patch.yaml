@@ -15,5 +15,9 @@ data:
       end
     end
     return hs
+  # The stock install ignores updates that only touch .status (ignoreResourceUpdates.all). A child Application turning
+  # Healthy is such an update, so the root app never noticed it and a sync wave could wait forever
+  # ("waiting for healthy state of argoproj.io/Application/namespaces"). Off: our cluster is small.
+  resource.ignoreResourceUpdatesEnabled: "false"
   # Track resources by annotation, not by the app.kubernetes.io/instance label (our charts use that label in selectors).
   application.resourceTrackingMethod: annotation
