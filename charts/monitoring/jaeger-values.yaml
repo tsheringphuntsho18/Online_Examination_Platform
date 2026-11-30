@@ -2,6 +2,8 @@
 fullnameOverride: jaeger
 storage:
   type: memory
+jaeger:
+  resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 256Mi } }
 userconfig:
   service:
     extensions: [jaeger_storage, jaeger_query, healthcheckv2]
@@ -19,7 +21,7 @@ userconfig:
     jaeger_storage:
       backends:
         memstore:
-          memory: { max_traces: 20000 }
+          memory: { max_traces: 5000 }
   receivers:
     otlp:
       protocols:

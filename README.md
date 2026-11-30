@@ -176,7 +176,7 @@ Persistence: `kubectl -n exam-data delete pod exam-pg-1` → CloudNativePG recre
   and imports into every node; then delete the stuck pod.
 - **A new folder under `argocd/` is ignored:** the root app does not manage its own manifest, so re-run `kubectl apply -f argocd/root-app.yaml` after changing it.
 - **Offline development:** `make kind-load` builds images locally and loads them with the tag the charts currently use.
-- **Memory:** the application alone needs ~3.5 GB of the Docker VM, and with the Phase 3 monitoring stack about 6 GB (8 GB recommended). Don't run Compose and Kind at the same time.
+- **Memory:** the application alone needs ~3.5 GB of the Docker VM, and with the Phase 3 monitoring stack about 6 GB. Give the Docker VM 7 GB on a 16 GB laptop: the VM's memory comes out of the host's, and a bigger VM makes the host swap, which stalls the whole cluster (probes time out, Postgres restarts). Don't run Compose and Kind at the same time.
 
 ## Observability and autoscaling on Kubernetes (Phase 3)
 

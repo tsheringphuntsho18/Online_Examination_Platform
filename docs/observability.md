@@ -20,7 +20,7 @@ versions are pinned in those Applications, and values are in `charts/monitoring/
 
 | Application (ArgoCD) | Chart | Wave | What it runs |
 |---|---|---|---|
-| `kube-prometheus-stack` | prometheus-community/kube-prometheus-stack 93.3.0 | -2 | Prometheus Operator + CRDs, Prometheus (12 h / 1.5 GB, 2 Gi PVC), Alertmanager, Grafana, kube-state-metrics, node-exporter |
+| `kube-prometheus-stack` | prometheus-community/kube-prometheus-stack 93.3.0 | -2 | Prometheus Operator + CRDs, Prometheus (6 h / 800 MB, 2 Gi PVC), Alertmanager, Grafana, kube-state-metrics, node-exporter |
 | `prometheus-adapter` | prometheus-community/prometheus-adapter 5.4.2 | 3 | `custom.metrics.k8s.io` + `external.metrics.k8s.io` |
 | `loki` | grafana/loki 7.6.0 | 3 | Loki single binary, filesystem storage (2 Gi PVC, 48 h) |
 | `alloy` | grafana/alloy 1.16.0 | 3 | Log shipper DaemonSet (Promtail is EOL) |
