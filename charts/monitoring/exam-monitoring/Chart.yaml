@@ -1,0 +1,6 @@
+apiVersion: v2
+name: exam-monitoring
+description: Platform-specific monitoring — scrape configs for the data layer, alert rules and Grafana dashboards (as JSON in Git)
+type: application
+version: 0.1.0
+appVersion: "phase3"

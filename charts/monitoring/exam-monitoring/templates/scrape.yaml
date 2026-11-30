@@ -1,0 +1,46 @@
+# Data layer scraping. The 15 services get their ServiceMonitor from exam-lib (serviceMonitor.enabled);
+# Valkey gets one from its own chart (metrics.serviceMonitor).
+---
+# RabbitMQ: aggregated metrics (/metrics) + per-queue metrics (/metrics/detailed, queue_coarse_metrics:
+# rabbitmq_detailed_queue_messages_ready{queue="grading.queue"} feeds the auto-grading HPA and an alert).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: rabbitmq
+  labels: { app.kubernetes.io/part-of: exam-monitoring }
+spec:
+  namespaceSelector:
+    matchNames: [{{ .Values.dataNamespace }}]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.rabbitmqName }}
+      app.kubernetes.io/component: rabbitmq
+  endpoints:
+    - port: prometheus
+      path: /metrics
+      interval: 15s
+    - port: prometheus
+      path: /metrics/detailed
+      params:
+        family: [queue_coarse_metrics, queue_consumer_count]
+      interval: 15s
+---
+# PostgreSQL (CloudNativePG instance manager exporter on :9187, cnpg_* metrics).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: postgres
+  labels: { app.kubernetes.io/part-of: exam-monitoring }
+spec:
+  namespaceSelector:
+    matchNames: [{{ .Values.dataNamespace }}]
+  selector:
+    matchLabels:
+      cnpg.io/cluster: {{ .Values.postgresCluster }}
+      cnpg.io/podRole: instance
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 15s
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_label_cnpg_io_cluster]
+          targetLabel: cluster

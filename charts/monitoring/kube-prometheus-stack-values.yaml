@@ -1,0 +1,122 @@
+# kube-prometheus-stack 93.3.0: Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics.
+# Sized for a 3-node Kind cluster on a laptop.
+fullnameOverride: kps
+crds:
+  enabled: true
+
+# Kind binds these control-plane components to localhost: Prometheus cannot scrape them → disabled (no false alerts).
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+defaultRules:
+  create: true
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    windows: false
+
+prometheusOperator:
+  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 192Mi } }
+
+prometheus:
+  prometheusSpec:
+    retention: 12h
+    retentionSize: 1500MB
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    # Pick up ServiceMonitors / PodMonitors / PrometheusRules from every namespace, not only this release.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    resources: { requests: { cpu: 100m, memory: 400Mi }, limits: { memory: 1200Mi } }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources: { requests: { storage: 2Gi } }
+
+alertmanager:
+  alertmanagerSpec:
+    retention: 24h
+    resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: "null" # alerts are shown in the Alertmanager UI; nothing leaves the cluster
+      group_by: [alertname, namespace, service]
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 4h
+      routes:
+        - receiver: "null"
+          matchers: ['alertname = "Watchdog"']
+    receivers:
+      - name: "null"
+    templates: []
+
+kube-state-metrics:
+  resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { memory: 128Mi } }
+prometheus-node-exporter:
+  resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 64Mi } }
+
+grafana:
+  # Admin credentials come from the SealedSecret "grafana-admin" (scripts/seal-secrets.sh).
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence: { enabled: false }
+  testFramework: { enabled: false }
+  resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 384Mi } }
+  defaultDashboardsTimezone: browser
+  grafana.ini:
+    analytics: { check_for_updates: false, reporting_enabled: false }
+    users: { default_theme: dark }
+  sidecar:
+    resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 96Mi } }
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+    datasources:
+      enabled: true
+  # Loki + Jaeger as code, cross-linked: Loki log line (trace_id) → Jaeger trace; Jaeger span → Loki logs.
+  # "$$" escapes "$" in Grafana provisioning files (otherwise read as an environment variable).
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+      jsonData:
+        maxLines: 1000
+        derivedFields:
+          - name: TraceID
+            datasourceUid: jaeger
+            matcherRegex: '"trace_id":"([0-9a-f]{32})"'
+            url: "$${__value.raw}"
+            urlDisplayLabel: View trace in Jaeger
+    - name: Jaeger
+      uid: jaeger
+      type: jaeger
+      access: proxy
+      url: http://jaeger.monitoring.svc.cluster.local:16686
+      jsonData:
+        tracesToLogsV2:
+          datasourceUid: loki
+          spanStartTimeShift: "-5m"
+          spanEndTimeShift: "5m"
+          filterByTraceID: false
+          filterBySpanID: false
+          customQuery: true
+          query: '{namespace="exam-app"} |= "$${__span.traceId}"'

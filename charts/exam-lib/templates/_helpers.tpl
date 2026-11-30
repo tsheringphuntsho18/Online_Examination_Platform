@@ -42,8 +42,8 @@ Upstream URLs point at the in-cluster Services in this namespace (all listen on 
       "SERVICE_NAME" (include "exam-lib.name" .)
       "PORT" (toString (.Values.port | default 3000))
       "LOG_LEVEL" "info"
-      "OTEL_SDK_DISABLED" "true"
-      "OTEL_EXPORTER_OTLP_ENDPOINT" ""
+      "OTEL_SDK_DISABLED" "false"
+      "OTEL_EXPORTER_OTLP_ENDPOINT" "http://otel-collector.monitoring.svc.cluster.local:4318"
       "SHUTDOWN_DELAY_MS" "0"
 -}}
 {{- $merged := mergeOverwrite (deepCopy $svc) $common (.Values.env | default dict) -}}

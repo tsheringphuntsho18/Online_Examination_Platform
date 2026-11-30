@@ -1,0 +1,17 @@
+# Thresholds of the platform alerts (templates/prometheusrule.yaml).
+alerts:
+  errorRatio: 0.05        # 5xx share of requests, per service
+  errorFor: 5m
+  latencyP95Seconds: 1    # p95 request duration, per service
+  latencyFor: 5m
+  restartsIn15m: 2        # container restarts within 15 min
+  notReadyFor: 5m
+  gradingQueueReady: 100  # messages ready in grading.queue
+  gradingQueueFor: 5m
+  postgresDownFor: 1m
+  hpaMaxedFor: 10m
+
+dataNamespace: exam-data
+appNamespace: exam-app
+postgresCluster: exam-pg
+rabbitmqName: exam-rabbitmq

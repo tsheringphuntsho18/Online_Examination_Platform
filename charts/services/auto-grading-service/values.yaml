@@ -18,9 +18,19 @@ resources:
 
 ingress:
   enabled: false
+# Phase 3: replicas are owned by the HPA (the Deployment omits spec.replicas; ArgoCD ignores it).
+# Scale-up/down behaviour comes from exam-lib (fast up, ~120 s down).
 hpa:
   enabled: false
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    # Messages ready in RabbitMQ grading.queue (external.metrics.k8s.io), 20 per pod.
+    - type: External
+      external:
+        metric: { name: grading_queue_ready }
+        target: { type: AverageValue, averageValue: "20" }
 serviceMonitor:
-  enabled: false
+  enabled: true
 pdb:
   enabled: false

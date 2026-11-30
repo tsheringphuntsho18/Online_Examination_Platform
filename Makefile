@@ -2,7 +2,8 @@ COMPOSE ?= docker compose
 SERVICE ?=
 
 .PHONY: help env up down clean build logs ps seed smoke resilience restart dockerfiles \
-        cluster-up cluster-down root-app kind-load seal-secrets seed-k8s smoke-k8s charts
+        cluster-up cluster-down root-app kind-load seal-secrets seed-k8s smoke-k8s charts \
+        load-k8s dashboards grafana prometheus alertmanager jaeger
 
 help:
 	@echo "make up        build + start everything (creates .env from .env.example if missing)"
@@ -24,6 +25,11 @@ help:
 	@echo "make seed-k8s      demo data through http://exam.local"
 	@echo "make smoke-k8s     smoke test through http://exam.local"
 	@echo "make cluster-down  delete the Kind cluster"
+	@echo ""
+	@echo "Observability (Phase 3, docs/observability.md):"
+	@echo "make load-k8s      HPA load test (300 exam attempts; SAVES_PER_SEC=..., SUBMIT=true)"
+	@echo "make dashboards    regenerate the Grafana dashboard JSON (scripts/gen-dashboards.py)"
+	@echo "make grafana | prometheus | alertmanager | jaeger   port-forward that UI (3000 | 9090 | 9093 | 16686)"
 
 env:
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
@@ -89,3 +95,22 @@ smoke-k8s:
 
 charts:
 	for c in charts/services/*/ charts/frontend/ charts/exam-platform/; do [ -f $$c/Chart.yaml ] && helm dependency update $$c >/dev/null; done; helm lint charts/services/* charts/frontend charts/exam-platform
+
+load-k8s:
+	./scripts/load-k8s.sh
+
+dashboards:
+	python3 scripts/gen-dashboards.py
+
+grafana:
+	@echo "http://localhost:3000  (user admin, password: kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d)"
+	kubectl -n monitoring port-forward svc/kps-grafana 3000:80
+
+prometheus:
+	kubectl -n monitoring port-forward svc/kps-prometheus 9090:9090
+
+alertmanager:
+	kubectl -n monitoring port-forward svc/kps-alertmanager 9093:9093
+
+jaeger:
+	kubectl -n monitoring port-forward svc/jaeger 16686:16686

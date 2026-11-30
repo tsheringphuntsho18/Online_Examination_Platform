@@ -15,6 +15,10 @@ spec:
     - https://bitnami.github.io/sealed-secrets
     - https://cloudnative-pg.github.io/charts
     - https://valkey.io/valkey-helm/
+    - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
+    - https://open-telemetry.github.io/opentelemetry-helm-charts
+    - https://jaegertracing.github.io/helm-charts
   destinations:
     - { server: https://kubernetes.default.svc, namespace: exam-app }
     - { server: https://kubernetes.default.svc, namespace: exam-data }

@@ -1,0 +1,41 @@
+# OpenTelemetry Collector chart 0.178.3 as a Deployment: services → (OTLP) → collector → (OTLP gRPC) → Jaeger.
+mode: deployment
+fullnameOverride: otel-collector
+image:
+  repository: otel/opentelemetry-collector-k8s # distribution that includes the k8sattributes processor
+presets:
+  kubernetesAttributes:
+    enabled: true # RBAC + k8sattributes (k8s.pod.name, k8s.namespace.name, k8s.deployment.name …)
+resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 256Mi } }
+ports:
+  jaeger-compact: { enabled: false }
+  jaeger-thrift: { enabled: false }
+  jaeger-grpc: { enabled: false }
+  zipkin: { enabled: false }
+config:
+  receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
+    otlp:
+      protocols:
+        grpc: { endpoint: "${env:MY_POD_IP}:4317" }
+        http: { endpoint: "${env:MY_POD_IP}:4318" }
+  processors:
+    memory_limiter:
+      check_interval: 5s
+      limit_percentage: 80
+      spike_limit_percentage: 25
+    batch: {}
+  exporters:
+    otlp/jaeger:
+      endpoint: jaeger.monitoring.svc.cluster.local:4317
+      tls: { insecure: true }
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, k8sattributes, batch]
+        exporters: [otlp/jaeger]
+      metrics: null
+      logs: null

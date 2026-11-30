@@ -1,6 +1,7 @@
 # App-of-apps. The ONLY manifest applied by hand (after scripts/cluster-up.sh):
 #   kubectl apply -f argocd/root-app.yaml
-# It syncs the AppProject, the infra Applications, the services ApplicationSet and the frontend,
+# It syncs the AppProject, the infra Applications, the monitoring Applications (Phase 3), the services
+# ApplicationSet and the frontend,
 # in sync-wave order (child Application health is checked, see infra/argocd/argocd-cm-patch.yaml).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -17,7 +18,7 @@ spec:
     path: argocd
     directory:
       recurse: true
-      include: '{projects/*.yaml,infra/*.yaml,appset-services.yaml,frontend.yaml}'
+      include: '{projects/*.yaml,infra/*.yaml,monitoring/*.yaml,appset-services.yaml,frontend.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

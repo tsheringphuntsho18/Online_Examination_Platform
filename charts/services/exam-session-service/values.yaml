@@ -17,9 +17,19 @@ resources:
 
 ingress:
   enabled: false
+# Phase 3: replicas are owned by the HPA (the Deployment omits spec.replicas; ArgoCD ignores it).
+# Scale-up/down behaviour comes from exam-lib (fast up, ~120 s down).
 hpa:
-  enabled: false
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    # Active attempts per pod (custom.metrics.k8s.io, Prometheus Adapter: global count ÷ pods).
+    - type: Pods
+      pods:
+        metric: { name: exam_active_sessions }
+        target: { type: AverageValue, averageValue: "100" }
 serviceMonitor:
-  enabled: false
+  enabled: true
 pdb:
   enabled: false

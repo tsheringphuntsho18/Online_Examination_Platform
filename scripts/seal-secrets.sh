@@ -42,6 +42,8 @@ if [[ ! -f "$VALUES" || -n "${FORCE_NEW:-}" ]]; then
   chmod 600 "$VALUES"
   echo "created $VALUES"
 fi
+# Values added in later phases are appended to an existing file (existing passwords stay unchanged).
+grep -q '^GRAFANA_ADMIN_PASSWORD=' "$VALUES" || echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 12)" >> "$VALUES"
 # shellcheck disable=SC1090
 source "$VALUES"
 
@@ -88,5 +90,8 @@ for svc in "${SERVICES[@]}"; do
   [[ "$svc" == exam-session-service ]] && args+=(--from-literal=REDIS_URL="redis://default:${VALKEY_PASSWORD}@${VK_HOST}:6379/1")
   seal exam-app "${svc}-secret" generic "${args[@]}"
 done
+
+# ---------------------------------------------------------------- monitoring (Phase 3)
+seal monitoring grafana-admin generic --from-literal=admin-user=admin --from-literal=admin-password="$GRAFANA_ADMIN_PASSWORD"
 
 echo "wrote $(ls "$OUT" | wc -l) SealedSecrets to $OUT/ — commit them; the plain values stay in $VALUES"

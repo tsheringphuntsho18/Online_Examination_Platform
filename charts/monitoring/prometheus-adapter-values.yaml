@@ -1,0 +1,47 @@
+# Prometheus Adapter 5.4.2 (v0.12.0): serves custom.metrics.k8s.io + external.metrics.k8s.io from Prometheus
+# for the three HPAs. Check with:
+#   kubectl get --raw "/apis/custom.metrics.k8s.io/v1beta1/namespaces/exam-app/pods/*/exam_active_sessions"
+#   kubectl get --raw "/apis/custom.metrics.k8s.io/v1beta1/namespaces/exam-app/pods/*/answer_saves_per_second"
+#   kubectl get --raw "/apis/external.metrics.k8s.io/v1beta1/namespaces/exam-app/grading_queue_ready"
+fullnameOverride: prometheus-adapter
+prometheus:
+  url: http://kps-prometheus.monitoring.svc
+  port: 9090
+logLevel: 2
+metricsRelistInterval: 30s
+resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 192Mi } }
+rules:
+  default: false # only the metrics the HPAs use (the default rule set exposes thousands of series)
+  custom:
+    # exam-session: active attempts per pod. Every replica exports the SAME global count (it is read from Redis),
+    # so the per-pod value is global ÷ number of exam-session pods. The HPA then averages it back:
+    # desired = ceil(global / target) — without the division it would grow with its own replica count.
+    - seriesQuery: 'exam_active_sessions{namespace!="",pod!=""}'
+      resources:
+        overrides:
+          namespace: { resource: namespace }
+          pod: { resource: pod }
+      name:
+        as: exam_active_sessions
+      metricsQuery: |
+        max by (<<.GroupBy>>) (exam_active_sessions{<<.LabelMatchers>>})
+          / scalar(count(exam_active_sessions{namespace="exam-app"}))
+    # answer-submission: autosaves + submits per second, per pod (each pod counts its own requests → no division).
+    - seriesQuery: 'answer_saves_total{namespace!="",pod!=""}'
+      resources:
+        overrides:
+          namespace: { resource: namespace }
+          pod: { resource: pod }
+      name:
+        matches: ^answer_saves_total$
+        as: answer_saves_per_second
+      metricsQuery: sum by (<<.GroupBy>>) (rate(answer_saves_total{<<.LabelMatchers>>}[1m]))
+  external:
+    # auto-grading: messages ready in RabbitMQ's grading.queue (scraped from the broker in exam-data, so not
+    # namespaced: the HPA in exam-app can read it).
+    - seriesQuery: 'rabbitmq_detailed_queue_messages_ready{queue="grading.queue"}'
+      resources:
+        namespaced: false
+      name:
+        as: grading_queue_ready
+      metricsQuery: max(rabbitmq_detailed_queue_messages_ready{queue="grading.queue"})

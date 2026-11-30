@@ -359,7 +359,7 @@ await r.step('admin reads the audit log; teachers cannot', async () => {
   await api('GET', '/api/analytics/audit', { ...T, expect: 403 });
   const { data } = await api('GET', '/api/analytics/audit?service=auth-service&action=login&limit=5', { token: admin.accessToken });
   assert(data.total > 0, 'login audit entries');
-  // Trace ids exist only where tracing is on (Compose + Jaeger; on Kubernetes from Phase 3). smoke-k8s.sh sets EXPECT_TRACES=false.
+  // Trace ids exist only where tracing is on (Compose + Jaeger, Kubernetes + OTel Collector). EXPECT_TRACES=false skips it.
   if (process.env.EXPECT_TRACES !== 'false') assert(data.entries[0].traceId, 'audit entries carry trace ids');
   const { data: o } = await api('GET', '/api/analytics/overview', { token: admin.accessToken });
   assert(o.overview.auditByService.length >= 8, `audit events from many services (got ${o.overview.auditByService.length})`);

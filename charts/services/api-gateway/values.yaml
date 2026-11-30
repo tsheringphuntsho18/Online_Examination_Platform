@@ -25,6 +25,6 @@ ingress:
 hpa:
   enabled: false
 serviceMonitor:
-  enabled: false
+  enabled: true
 pdb:
   enabled: false

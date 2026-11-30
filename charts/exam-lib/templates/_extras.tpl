@@ -61,9 +61,22 @@ spec:
           type: Utilization
           averageUtilization: 70
   {{- end }}
-  {{- with $hpa.behavior }}
   behavior:
+  {{- with $hpa.behavior }}
     {{- toYaml . | nindent 4 }}
+  {{- else }}
+    # Platform default: react to an exam starting at once, give load back after ~2 minutes of calm.
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 4, periodSeconds: 15 }
+    scaleDown:
+      stabilizationWindowSeconds: 120
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 50, periodSeconds: 30 }
   {{- end }}
 {{- end }}
 {{- end -}}

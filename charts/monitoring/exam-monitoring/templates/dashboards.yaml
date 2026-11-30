@@ -1,0 +1,17 @@
+# Grafana dashboards as code: each JSON in dashboards/ becomes a ConfigMap labelled grafana_dashboard=1,
+# which Grafana's sidecar loads into the "Exam Platform" folder. Regenerate with scripts/gen-dashboards.py.
+{{- range $path, $_ := .Files.Glob "dashboards/*.json" }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-{{ base $path | trimSuffix ".json" }}
+  labels:
+    grafana_dashboard: "1"
+    app.kubernetes.io/part-of: exam-monitoring
+  annotations:
+    grafana_folder: Exam Platform
+data:
+  {{ base $path }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}

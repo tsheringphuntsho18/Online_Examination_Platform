@@ -5,7 +5,8 @@ orchestrated on Kubernetes (Helm + ArgoCD), observed with Prometheus / OpenTelem
 custom metrics.
 
 - **Phase 1:** the complete application, running locally with Docker Compose.
-- **Phase 2 (current):** a 3-node Kind cluster, Helm charts (library + per-service + umbrella), deployed **only** by ArgoCD from this repo; CI builds changed services to GHCR and commits the new tag. Monitoring/HPA come in Phase 3.
+- **Phase 2:** a 3-node Kind cluster, Helm charts (library + per-service + umbrella), deployed **only** by ArgoCD from this repo; CI builds changed services to GHCR and commits the new tag.
+- **Phase 3 (current):** observability on the cluster (Prometheus, Alertmanager, Grafana, Loki + Alloy, OpenTelemetry Collector + Jaeger) and HPAs on custom metrics (Prometheus Adapter), all installed by ArgoCD. See [docs/observability.md](docs/observability.md).
 
 ## Quick start
 
@@ -98,9 +99,9 @@ packages/common/   shared runtime: config, tracing, logger, metrics, health, shu
 services/<svc>/    one folder per microservice, identical structure (see CLAUDE.md)
 frontend/          React + Vite (nginx)
 scripts/           seed, smoke, resilience, Postgres init, Dockerfile template
-docs/              proposal, API, data model, events
-charts/            Helm: exam-lib (library), services/<svc>, frontend, exam-platform (umbrella), data/
-argocd/            GitOps: root-app (app-of-apps), project, infra Applications, services ApplicationSet, SealedSecrets
+docs/              proposal, API, data model, events, decisions, observability
+charts/            Helm: exam-lib (library), services/<svc>, frontend, exam-platform (umbrella), data/, monitoring/ (values + exam-monitoring chart)
+argocd/            GitOps: root-app (app-of-apps), project, infra + monitoring Applications, services ApplicationSet, SealedSecrets
 infra/             Kind cluster config, vendored ingress-nginx + RabbitMQ operator, namespaces
 .github/workflows/ CI: build changed services → GHCR → tag bump commit
 ```
@@ -174,7 +175,24 @@ Persistence: `kubectl -n exam-data delete pod exam-pg-1` → CloudNativePG recre
 - **Pods stuck in `ContainerCreating` / `Pulling` for minutes** (slow network): `scripts/kind-side-load.sh <image…>` pulls once on the host
   and imports into every node; then delete the stuck pod.
 - **Offline development:** `make kind-load` builds images locally and loads them with the tag the charts currently use.
-- **Memory:** the whole stack needs ~3.5 GB of the Docker VM; don't run Compose and Kind at the same time on 4 GB.
+- **Memory:** the application alone needs ~3.5 GB of the Docker VM, and with the Phase 3 monitoring stack about 6 GB (8 GB recommended). Don't run Compose and Kind at the same time.
+
+## Observability and autoscaling on Kubernetes (Phase 3)
+
+ArgoCD installs the stack from `argocd/monitoring/` into the `monitoring` namespace. Full guide (UIs, metric names, alerts, traces, logs):
+[docs/observability.md](docs/observability.md).
+
+| UI | Command | URL |
+|---|---|---|
+| Grafana (dashboards **Exam Platform – Application / Infrastructure**) | `make grafana` | http://localhost:3000 (user `admin`) |
+| Prometheus | `make prometheus` | http://localhost:9090 |
+| Alertmanager | `make alertmanager` | http://localhost:9093 |
+| Jaeger | `make jaeger` | http://localhost:16686 |
+
+```bash
+kubectl get hpa -n exam-app     # exam-session 2–10 @ 100 active attempts, answer-submission 2–8 @ 50 saves/s, auto-grading 1–6 @ 20 queued
+make load-k8s                   # 300 real exam attempts → exam-session scales up, and back down ~2 min after they expire
+```
 
 ## Kubernetes readiness
 

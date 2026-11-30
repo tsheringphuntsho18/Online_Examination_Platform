@@ -10,6 +10,7 @@ if ! getent hosts exam.local >/dev/null; then
 fi
 [[ -f "$VALUES" ]] && export BOOTSTRAP_ADMIN_PASSWORD="$(sed -n 's/^BOOTSTRAP_ADMIN_PASSWORD=//p' "$VALUES")"
 export GATEWAY_URL="${GATEWAY_URL:-http://exam.local}"
-# The charts set OTEL_SDK_DISABLED=true until Phase 3 adds a collector, so audit entries have no trace ids yet.
-export EXPECT_TRACES="${EXPECT_TRACES:-false}"
+# Phase 3: services export traces to the OpenTelemetry Collector, so audit entries carry trace ids again
+# (EXPECT_TRACES=false skips that check, e.g. on a cluster without the monitoring stack).
+export EXPECT_TRACES="${EXPECT_TRACES:-true}"
 exec node scripts/smoke.mjs

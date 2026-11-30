@@ -13,3 +13,13 @@ auth:
 resources:
   requests: { cpu: 25m, memory: 32Mi }
   limits: { memory: 128Mi }
+# Phase 3: redis_exporter sidecar (password from the same secret) + ServiceMonitor for kube-prometheus-stack.
+metrics:
+  enabled: true
+  exporter:
+    resources:
+      requests: { cpu: 10m, memory: 16Mi }
+      limits: { memory: 64Mi }
+  serviceMonitor:
+    enabled: true
+    interval: 15s
