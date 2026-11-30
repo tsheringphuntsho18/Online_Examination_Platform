@@ -62,15 +62,17 @@ spec:
             summary: {{ `"grading.queue has {{ $value }} messages waiting"` }}
             description: More than {{ $a.gradingQueueReady }} submissions waiting to be graded for {{ $a.gradingQueueFor }} (auto-grading HPA at max, or consumers down).
         - alert: PostgresDown
-          # cnpg_collector_up = 0 → the exporter cannot reach PostgreSQL; absent → the instance is not scraped at all.
+          # PostgreSQL answers no queries. cnpg_collector_up alone is not enough: it stays 1 while the instance is fenced
+          # or stopped. The per-database metrics (cnpg_pg_database_size_bytes) come from SQL queries, so they vanish
+          # as soon as PostgreSQL stops answering, or when the instance is not scraped at all.
           expr: |
-            (max by (cluster) (cnpg_collector_up{namespace="{{ $data }}"}) < 1)
+            (max(cnpg_collector_up{namespace="{{ $data }}"}) < 1)
               or
-            absent(cnpg_collector_up{namespace="{{ $data }}", cluster="{{ .Values.postgresCluster }}"})
+            absent(cnpg_pg_database_size_bytes{namespace="{{ $data }}"})
           for: {{ $a.postgresDownFor }}
-          labels: { severity: critical, team: exam-platform }
+          labels: { severity: critical, team: exam-platform, cluster: {{ .Values.postgresCluster }} }
           annotations:
-            summary: {{ `"PostgreSQL cluster {{ $labels.cluster }} is down"` }}
+            summary: PostgreSQL cluster {{ .Values.postgresCluster }} answers no queries
             description: Every service with a database fails its readiness check until PostgreSQL is back.
 
     - name: exam-platform.autoscaling

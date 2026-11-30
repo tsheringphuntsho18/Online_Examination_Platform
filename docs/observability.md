@@ -125,6 +125,9 @@ SAVES_PER_SEC=150 SAVE_SECONDS=240 make load-k8s            # + autosaves → an
 SUBMIT=true STUDENTS=40 WINDOWS=15 make load-k8s            # submit 600 at once → grading.queue → auto-grading
 ```
 
+For the auto-grading demo, `charts/services/auto-grading-service/values.yaml` sets `GRADING_SIMULATED_DELAY_MS: "1000"`. Real grading
+takes milliseconds, and a burst would drain before the HPA could react. Set it back to `"0"` outside the demo.
+
 The attempts expire after `DURATION_MIN` (default 6). `exam_active_sessions` then drops back, and about 2 minutes later
 the HPA scales back down to its minimum.
 
@@ -142,7 +145,7 @@ active (Watchdog, TargetDown, KubePodCrashLooping…).
 | `ExamPodRestarting` | ≥ 2 container restarts in 15 min (exam-app, exam-data) | – | warning |
 | `ExamPodNotReady` | a Running/Pending pod not Ready (exam-app, exam-data) | 5m | warning |
 | `GradingQueueBacklog` | `grading.queue` ready messages > 100 | 5m | warning |
-| `PostgresDown` | `cnpg_collector_up < 1`, or the instance is not scraped at all | 1m | critical |
+| `PostgresDown` | PostgreSQL answers no queries: `cnpg_pg_database_size_bytes` absent (it comes from SQL queries), or `cnpg_collector_up < 1`. `cnpg_collector_up` alone stays 1 while an instance is fenced | 1m | critical |
 | `ExamHPAAtMaxReplicas` | HPA current replicas ≥ max replicas | 10m | warning |
 
 **Firing one on purpose** (PostgresDown): fence the instance. CloudNativePG stops PostgreSQL but keeps the pod and its exporter:

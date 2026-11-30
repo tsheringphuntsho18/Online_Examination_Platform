@@ -82,7 +82,7 @@ grafana:
     passwordKey: admin-password
   persistence: { enabled: false }
   testFramework: { enabled: false }
-  resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 384Mi } }
+  resources: { requests: { cpu: 50m, memory: 192Mi }, limits: { memory: 512Mi } } # 384Mi was OOM-killed at startup
   defaultDashboardsTimezone: browser
   grafana.ini:
     analytics: { check_for_updates: false, reporting_enabled: false }

@@ -11,9 +11,10 @@ metadata:
 spec:
   project: exam
   sources:
-    - repoURL: https://prometheus-community.github.io/helm-charts
-      chart: kube-prometheus-stack
+    # OCI: fetches only this chart (the HTTP repo index is several MB, too slow on our network)
+    - repoURL: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
       targetRevision: 93.3.0
+      path: .
       helm:
         releaseName: kube-prometheus-stack
         valueFiles:

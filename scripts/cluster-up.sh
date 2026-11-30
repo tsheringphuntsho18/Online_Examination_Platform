@@ -52,9 +52,12 @@ kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -n argocd --server-side --force-conflicts \
   -f "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml"
 kubectl -n argocd patch configmap argocd-cm --type merge --patch-file infra/argocd/argocd-cm-patch.yaml
+# Slow networks: allow 5 min to fetch/render charts (see infra/argocd/argocd-cmd-params-patch.yaml).
+kubectl -n argocd patch configmap argocd-cmd-params-cm --type merge --patch-file infra/argocd/argocd-cmd-params-patch.yaml
+kubectl -n argocd set env deployment/argocd-repo-server ARGOCD_EXEC_TIMEOUT=5m >/dev/null
 # Not needed locally: SSO (dex) and notifications. Saves memory on a laptop.
 kubectl -n argocd scale deployment argocd-dex-server argocd-notifications-controller --replicas=0
-kubectl -n argocd rollout restart deployment argocd-repo-server statefulset/argocd-application-controller >/dev/null 2>&1 || true
+kubectl -n argocd rollout restart deployment/argocd-repo-server statefulset/argocd-application-controller >/dev/null 2>&1 || true
 kubectl -n argocd rollout status deployment/argocd-server --timeout=600s
 kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=600s
 

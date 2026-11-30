@@ -22,7 +22,7 @@ ingress:
 # Phase 3: replicas are owned by the HPA (the Deployment omits spec.replicas; ArgoCD ignores it).
 # Scale-up/down behaviour comes from exam-lib (fast up, ~120 s down).
 hpa:
-  enabled: false
+  enabled: true
   minReplicas: 2
   maxReplicas: 8
   metrics:

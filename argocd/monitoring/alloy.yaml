@@ -11,9 +11,10 @@ metadata:
 spec:
   project: exam
   sources:
-    - repoURL: https://grafana.github.io/helm-charts
-      chart: alloy
+    # OCI: fetches only this chart (the HTTP repo index is several MB, too slow on our network)
+    - repoURL: oci://ghcr.io/grafana/helm-charts/alloy
       targetRevision: 1.16.0
+      path: .
       helm:
         releaseName: alloy
         valueFiles:

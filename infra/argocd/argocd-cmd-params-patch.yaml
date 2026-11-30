@@ -1,0 +1,5 @@
+# Applied by scripts/cluster-up.sh. On a slow network, pulling a big chart (kube-prometheus-stack's repo index is many MB)
+# takes longer than ArgoCD's 60 s default, and the Application stays "Unknown" with "context deadline exceeded".
+data:
+  controller.repo.server.timeout.seconds: "300"
+  server.repo.server.timeout.seconds: "300"
