@@ -1,0 +1,56 @@
+# k6 load test as a Kubernetes Job (rendered and applied by scripts/k6-run.sh; ${VAR} are substituted there).
+# Runs inside the cluster, so the laptop's network is not the bottleneck, but goes through the Ingress like a browser:
+# exam.local resolves (hostAliases) to the ingress-nginx ClusterIP. Metrics go to Prometheus via remote write.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB}
+  namespace: load-test
+  labels: { app.kubernetes.io/name: k6, app.kubernetes.io/part-of: exam-platform, exam/testid: "${TESTID}" }
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: k6, exam/testid: "${TESTID}" }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      hostAliases:
+        - ip: "${INGRESS_IP}"
+          hostnames: [exam.local]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12345
+        runAsGroup: 12345
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: k6
+          image: grafana/k6:2.4.0
+          args: [run, --out, experimental-prometheus-rw, --tag, "testid=${TESTID}", /scripts/exam-journey.js]
+          env:
+            - { name: VUS, value: "${VUS}" }
+            - { name: START_SECONDS, value: "${START_SECONDS}" }
+            - { name: SAVE_EVERY, value: "${SAVE_EVERY}" }
+            - { name: K6_PROMETHEUS_RW_SERVER_URL, value: http://kps-prometheus.monitoring.svc.cluster.local:9090/api/v1/write }
+            - { name: K6_PROMETHEUS_RW_TREND_STATS, value: "p(95),p(99),avg,max" }
+            - { name: K6_PROMETHEUS_RW_PUSH_INTERVAL, value: 5s }
+            - { name: K6_NO_USAGE_REPORT, value: "true" }
+          resources:
+            requests: { cpu: 500m, memory: 256Mi }
+            limits: { cpu: "2", memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts }
+            - { name: config, mountPath: /config }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: scripts
+          configMap: { name: k6-scripts }
+        - name: config
+          configMap: { name: k6-seed-${TESTID} }
+        - name: tmp
+          emptyDir: {}

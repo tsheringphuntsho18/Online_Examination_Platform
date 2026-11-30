@@ -118,6 +118,26 @@ def application():
                  thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 1}])),
     ], 4)
 
+    b.row("Load test (k6, Phase 5): pushed by the in-cluster k6 Job via Prometheus remote write")
+    K6 = 'testid=~"$testid"'
+    b.place([
+        (4, stat("Virtual students", f'max(k6_vus{{{K6}}}) or vector(0)', desc="k6 VUs running (scripts/k6-run.sh)")),
+        (4, stat("Submits OK", f'sum(max_over_time(k6_submits_ok_total{{{K6}}}[$__range])) or vector(0)', decimals=0,
+                 desc="Final submits acknowledged by the API during the selected range")),
+        (8, ts("k6 requests / s by type", (f'sum by (name) (rate(k6_http_reqs_total{{{K6}}}[$__rate_interval]))', "{{name}}"), unit="reqps", stack=True)),
+        (8, ts("k6 p95 latency by type", (f'max by (name) (k6_http_req_duration_p95{{{K6}}})', "{{name}}"), unit="s",
+               desc="Thresholds: autosave < 800 ms, start/submit < 1.5 s")),
+    ], 8)
+    b.place([
+        (8, ts("k6 failed requests", (f'sum(rate(k6_http_reqs_total{{{K6}, expected_response="false"}}[$__rate_interval])) / '
+                                      f'clamp_min(sum(rate(k6_http_reqs_total{{{K6}}}[$__rate_interval])), 1e-9)', "failed ratio"),
+               unit="percentunit", desc="Threshold: < 1 %")),
+        (8, ts("k6 requests by phase", (f'sum by (phase) (rate(k6_http_reqs_total{{{K6}}}[$__rate_interval]))', "{{phase}}"), unit="reqps", stack=True,
+               desc="start = exam-start surge, steady = autosaves, deadline = last 2 minutes")),
+        (8, ts("Replicas during the test", ('max by (horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_current_replicas{namespace="exam-app"})', "{{horizontalpodautoscaler}}"),
+               legend_calcs=("min", "max", "lastNotNull"))),
+    ], 8)
+
     b.row("HTTP — per service")
     b.place([
         (12, ts("Request rate", (f'sum by (service) (rate(http_requests_total{{{APP_NS}, {SVC}}}[$__rate_interval]))', "{{service}}"), unit="reqps")),
@@ -174,9 +194,13 @@ def application():
              "current": {"selected": True, "text": ["All"], "value": ["$__all"]},
              "options": []}
     search = {"name": "search", "label": "Log contains", "type": "textbox", "query": "", "current": {"text": "", "value": ""}}
+    testid = {"name": "testid", "label": "k6 test", "type": "query", "datasource": PROM,
+              "query": {"query": "label_values(k6_vus, testid)", "refId": "testid"}, "definition": "label_values(k6_vus, testid)",
+              "multi": True, "includeAll": True, "allValue": ".*", "refresh": 2, "sort": 2,
+              "current": {"selected": True, "text": ["All"], "value": ["$__all"]}}
     return dashboard("exam-app", "Exam Platform – Application",
-                     "HTTP golden signals per service, the exam flow (sessions, saves, grading) and logs.",
-                     b.panels, [service_var(), level, search], ["exam-platform"])
+                     "HTTP golden signals per service, the exam flow (sessions, saves, grading), k6 load tests and logs.",
+                     b.panels, [service_var(), level, search, testid], ["exam-platform"])
 
 
 def infrastructure():

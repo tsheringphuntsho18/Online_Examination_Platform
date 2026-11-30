@@ -4,3 +4,6 @@ dist/
 *.log
 # Helm dependency archives (ArgoCD / `helm dependency build` recreate them from Chart.lock)
 charts/**/charts/*.tgz
+
+# Phase 5: generated per run by scripts/seed-load.js
+load-tests/.seed.json

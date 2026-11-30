@@ -14,7 +14,7 @@ env:
   JWT_ACCESS_TTL_SECONDS: "900"
 resources:
   requests: {cpu: 50m, memory: 128Mi}
-  limits: { cpu: 500m, memory: 256Mi }
+  limits: { cpu: "1", memory: 256Mi }   # Phase 5 tuning (docs/tuning-log.md #2): bcrypt-bound login surge
 ingress:
   enabled: false
 hpa:

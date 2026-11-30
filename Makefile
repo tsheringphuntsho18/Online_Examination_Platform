@@ -4,7 +4,8 @@ SERVICE ?=
 .PHONY: help env up down clean build logs ps seed smoke resilience restart dockerfiles \
         cluster-up cluster-down root-app kind-load seal-secrets seed-k8s smoke-k8s charts \
         load-k8s dashboards grafana prometheus alertmanager jaeger \
-        netpol-test ha-test trust-ca
+        netpol-test ha-test trust-ca \
+        seed-load load-100 load-250 load-500 load-500-chaos chaos
 
 help:
 	@echo "make up        build + start everything (creates .env from .env.example if missing)"
@@ -36,6 +37,11 @@ help:
 	@echo "make trust-ca      export the cluster's local CA and trust it in the browser (https://exam.local)"
 	@echo "make netpol-test   prove the NetworkPolicies (blocked + allowed calls)"
 	@echo "make ha-test T=pod-kill|rollout|drain|spread   HA demonstrations"
+	@echo ""
+	@echo "Load and capacity (Phase 5, docs/capacity-plan.md, docs/demo.md):"
+	@echo "make seed-load        500 load-test students + LOAD500 course + exam, window opening now (OPEN_AT=+10m ...)"
+	@echo "make load-100|load-250|load-500   in-cluster k6 exam journey → load-tests/results/"
+	@echo "make load-500-chaos   500 VUs while scripts/chaos.sh deletes pods and restarts Redis"
 
 env:
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
@@ -129,3 +135,22 @@ netpol-test:
 
 ha-test:
 	./scripts/ha-test.sh $(or $(T),spread)
+
+
+seed-load:
+	bash -c 'source scripts/lib/k8s-env.sh && node scripts/seed-load.js --open-at $(or $(OPEN_AT),now) --window $(or $(WINDOW),30) --duration $(or $(DURATION),8)'
+
+load-100:
+	./scripts/k6-run.sh 100
+
+load-250:
+	./scripts/k6-run.sh 250
+
+load-500:
+	./scripts/k6-run.sh 500
+
+load-500-chaos:
+	CHAOS=1 ./scripts/k6-run.sh 500
+
+chaos:
+	./scripts/chaos.sh

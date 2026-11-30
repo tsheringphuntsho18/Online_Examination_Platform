@@ -36,6 +36,8 @@ prometheus:
     retention: 6h
     retentionSize: 800MB
     scrapeInterval: 15s
+    # Phase 5: k6 pushes its metrics here (--out experimental-prometheus-rw → /api/v1/write).
+    enableRemoteWriteReceiver: true
     evaluationInterval: 15s
     # Pick up ServiceMonitors / PodMonitors / PrometheusRules from every namespace, not only this release.
     serviceMonitorSelectorNilUsesHelmValues: false
