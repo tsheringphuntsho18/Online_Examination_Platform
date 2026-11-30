@@ -15,7 +15,7 @@ env:
 
 resources:
   requests: { cpu: 50m, memory: 128Mi }
-  limits: { cpu: 500m, memory: 256Mi }
+  limits: { cpu: "1", memory: 256Mi }   # Phase 5 tuning (docs/tuning-log.md #3): throttled at 500m under 500 VUs
 
 ingress:
   enabled: false

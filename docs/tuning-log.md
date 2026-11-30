@@ -16,5 +16,26 @@ values (Git → ArgoCD). Run conditions: Kind on one laptop (12 vCPU / 8 GB Dock
 
 | # | Setting | Before | After | Evidence | Effect (next run) |
 |---|---|---|---|---|---|
-| 1 | api-gateway `AUTH_RATE_LIMIT_MAX` (public auth endpoints, per IP per minute) | 60 | 1 000 | 250 run: 130 of 250 logins → 429. All k6 VUs share one source IP, as a real class does behind a campus NAT, and an exam start puts the whole class through login within a minute. | _pending_ |
-| 2 | auth-service CPU limit | 500m | 1 (request unchanged 50m) | Login = bcrypt (10 rounds, ≈ 80 ms CPU each). 250 run: auth peaked at 0.62 cores and login p95 reached 2 s. 500 logins in 60 s need ≈ 0.7–1 core; bcrypt runs on libuv's thread pool, so one pod can use > 1 core. | _pending_ |
+| 1 | api-gateway `AUTH_RATE_LIMIT_MAX` (public auth endpoints, per IP per minute) | 60 | 1 000 | 250 run: 130 of 250 logins → 429. All k6 VUs share one source IP, as a real class does behind a campus NAT, and an exam start puts the whole class through login within a minute. | 250 run `load-250-20261130-230627`: **all 250 students in**, 0 % failed, 0 rate-limited |
+| 2 | auth-service CPU limit | 500m | 1 (request unchanged 50m) | Login = bcrypt (10 rounds, ≈ 80 ms CPU each). 250 run: auth peaked at 0.62 cores and login p95 reached 2 s. 500 logins in 60 s need ≈ 0.7–1 core; bcrypt runs on libuv's thread pool, so one pod can use > 1 core. | 250 run: login p95 1 982 → 1 144 ms, auth used up to 1.02 cores (it had been throttled) |
+| 3 | api-gateway and answer-submission CPU limit | 500m | 1 | 500 run `load-500-20261130-231732`: CFS throttling in **26 %** (gateway) and **18 %** (answer-submission) of CPU periods while the VM still had ~2.7 idle vCPUs; every autosave passes through both. | _pending_ |
+
+## The 500-VU run and the laptop limit
+
+`load-500-20261130-231732` (after changes 1–2) **missed the thresholds**: 449 of 500 students started (51 journeys
+failed on time-outs, `http_req_failed` 1.78 %), p95 login 9.8 s, start 6.8 s, autosave 4.8 s, submit 4.2 s. **Every
+submission that was acknowledged is in the database** (449/449, 8 946 answers, 0 lost). exam-session scaled 2 → 5 at
++60 s as designed, and auto-grading scaled 1 → 2 for the deadline surge (backlog peak 37).
+
+The bottleneck is the laptop's CPU, not one service. node-exporter on the VM during the run:
+
+| CPU mode | share of 12 vCPU | what |
+|---|---|---|
+| user | 33 % (4.0) | pods: exam-app 2.1 cores, kube-system 0.6, monitoring 0.58, exam-data 0.42, ArgoCD 0.21, k6 0.16, ingress 0.1 |
+| system | 17 % (2.1) | kernel networking for every hop (Ingress → gateway → service → Postgres, OTLP export) |
+| iowait | 11 % (1.3) | disk: Postgres commits every autosave to disk, plus the Prometheus and Loki WAL |
+| **steal** | **11 % (1.3)** | **the host takes CPU back from the VM (desktop, editor)** |
+| idle | 23 % (2.7) | |
+
+The node CPU peaked at 93 % on all three Kind nodes (they share the one VM). Memory was not the limit: the laptop
+stayed at ≈ 1.8 GiB available with no swap growth, while the VM was at 93 % of 7.75 GiB.

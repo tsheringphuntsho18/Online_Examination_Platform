@@ -48,9 +48,10 @@ for hpa, mn in HPAS.items():
     vals = rep.get(hpa, [])
     mx = int(peak(vals)) if vals else mn
     up = next((t for t, v in vals if v > mn), None)
-    down = next((t for t, v in vals if t > (up or 0) and t > end - 60 and v <= mn), None) if up else None
-    data["hpa"][hpa] = {"min": mn, "max_reached": mx, "scale_up_after_s": round(up - start) if up else None,
-                        "back_to_min_after_end_s": round(down - end) if down else None}
+    down = next((t for t, v in vals if up and t > up and v <= mn), None)
+    data["hpa"][hpa] = {"min": mn, "max_reached": mx, "scale_up_at_s": round(up - start) if up else None,
+                        "back_to_min_at_s": round(down - start) if down else None,
+                        "scaled_for_s": round(down - up) if up and down else None}
 
 # ---- per service CPU / memory (sum over its pods), p95 latency and 5xx ratio over the test window
 cpu = by(series('sum by (container) (rate(container_cpu_usage_seconds_total{%s, container!="", container!="POD"}[1m]))' % APP, e=end), "container")
@@ -100,9 +101,10 @@ print("| request | p95 (ms) |\n|---|---|")
 for n, v in k["p95_ms"].items():
     if v is not None:
         print(f"| {n} | {v:.0f} |")
-print("\n| HPA | min | max reached | scale-up after start | back to min after end |\n|---|---|---|---|---|")
+print(f"\nTest: {round((end - start) / 60, 1)} min. Times are seconds after the k6 start (load ramps 0 → {vus} VUs in the first 60 s).\n")
+print("| HPA | min | max reached | first scale-up at | back to min at | above min for |\n|---|---|---|---|---|---|")
 for h, v in data["hpa"].items():
-    print(f"| {h} | {v['min']} | {v['max_reached']} | {f(v['scale_up_after_s'])} s | {f(v['back_to_min_after_end_s'])} s |")
+    print(f"| {h} | {v['min']} | {v['max_reached']} | {f(v['scale_up_at_s'])} s | {f(v['back_to_min_at_s'])} s | {f(v['scaled_for_s'])} s |")
 print(f"\ngrading.queue peak backlog: {data['grading_queue_peak']}\n")
 print("| service | requests | 5xx rate | p95 peak (ms) | CPU avg / peak (cores) | memory peak (MiB) |\n|---|---|---|---|---|---|")
 for s, v in sorted(data["services"].items(), key=lambda x: -x[1]["cpu_peak_cores"]):

@@ -14,11 +14,13 @@ k6: 6122 requests (10.2/s), failed 2.12 %, submits ok 120 / failed 0, thresholds
 | poll | 57 |
 | result | 40 |
 
-| HPA | min | max reached | scale-up after start | back to min after end |
-|---|---|---|---|---|
-| exam-session-service | 2 | 2 | - s | - s |
-| answer-submission-service | 2 | 2 | - s | - s |
-| auto-grading-service | 1 | 1 | - s | - s |
+Test: 10.2 min. Times are seconds after the k6 start (load ramps 0 → 250 VUs in the first 60 s).
+
+| HPA | min | max reached | first scale-up at | back to min at | above min for |
+|---|---|---|---|---|---|
+| exam-session-service | 2 | 3 | 960 s | - s | - s |
+| answer-submission-service | 2 | 2 | - s | - s | - s |
+| auto-grading-service | 1 | 1 | - s | - s | - s |
 
 grading.queue peak backlog: 0
 

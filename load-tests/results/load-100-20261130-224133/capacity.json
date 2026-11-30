@@ -136,20 +136,23 @@
     "exam-session-service": {
       "min": 2,
       "max_reached": 2,
-      "scale_up_after_s": null,
-      "back_to_min_after_end_s": null
+      "scale_up_at_s": null,
+      "back_to_min_at_s": null,
+      "scaled_for_s": null
     },
     "answer-submission-service": {
       "min": 2,
       "max_reached": 2,
-      "scale_up_after_s": null,
-      "back_to_min_after_end_s": null
+      "scale_up_at_s": null,
+      "back_to_min_at_s": null,
+      "scaled_for_s": null
     },
     "auto-grading-service": {
       "min": 1,
       "max_reached": 1,
-      "scale_up_after_s": null,
-      "back_to_min_after_end_s": null
+      "scale_up_at_s": null,
+      "back_to_min_at_s": null,
+      "scaled_for_s": null
     }
   },
   "nodes": {
