@@ -1,0 +1,30 @@
+students ↓ [ 100% ] 350/350 VUs  9m30s
+students ↓ [ 100% ] 350/350 VUs  9m30s
+students ↓ [ 100% ] 350/350 VUs  9m30s
+k6 exam journey — 350 VUs, exam 8 min, start surge 60s
+requests 15382  (25.6/s)   failed 2.15 %
+submits ok 349  failed 1   autosaves ok 11551   journeys failed 0
+time to start (login → questions) p95 7073 ms
+request          p50        p95        p99        max
+login          508 ms    1530 ms    3508 ms    4441 ms
+list_exams     175 ms     925 ms    3386 ms    4637 ms
+start          474 ms    1635 ms    3770 ms    5566 ms
+questions       94 ms     444 ms    2192 ms    4259 ms
+autosave      1201 ms    5419 ms    7422 ms   11675 ms
+proctor        566 ms    2860 ms    4072 ms    7542 ms
+submit        1595 ms    5248 ms    5929 ms    9141 ms
+poll           551 ms    3567 ms    4642 ms    5361 ms
+result         143 ms    1051 ms    1603 ms    3276 ms
+thresholds:
+  FAIL  http_req_duration{name:autosave}  p(95)<800
+  PASS  http_req_duration{name:proctor}  p(95)<10000
+  FAIL  http_req_duration{name:submit}  p(95)<1500
+  PASS  http_req_duration{name:poll}  p(95)<10000
+  FAIL  http_req_duration{name:start}  p(95)<1500
+  FAIL  submits_failed  count==0
+  PASS  http_req_duration{name:result}  p(95)<10000
+  PASS  http_req_duration{name:list_exams}  p(95)<10000
+  PASS  journeys_failed  count==0
+  PASS  http_req_duration{name:login}  p(95)<10000
+  FAIL  http_req_failed  rate<0.01
+  PASS  http_req_duration{name:questions}  p(95)<10000

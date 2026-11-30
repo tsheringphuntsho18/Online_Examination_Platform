@@ -11,9 +11,10 @@ import sys
 import urllib.parse
 
 out_dir, start, end, vus = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
-END_TAIL = end + 360
+# optional 5th arg: stop the tail here (e.g. when the next test started), so runs do not overlap
+END_TAIL = min(end + 360, int(sys.argv[5])) if len(sys.argv) > 5 else end + 360
 PROXY = "/api/v1/namespaces/monitoring/services/kps-prometheus:9090/proxy/api/v1/"
-HPAS = {"exam-session-service": 2, "answer-submission-service": 2, "auto-grading-service": 1}
+HPAS = {"api-gateway": 2, "exam-session-service": 2, "answer-submission-service": 2, "auto-grading-service": 1}
 APP = 'namespace="exam-app"'
 
 

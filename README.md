@@ -7,9 +7,55 @@ custom metrics.
 - **Phase 1:** the complete application, running locally with Docker Compose.
 - **Phase 2:** a 3-node Kind cluster, Helm charts (library + per-service + umbrella), deployed **only** by ArgoCD from this repo; CI builds changed services to GHCR and commits the new tag.
 - **Phase 3:** observability on the cluster (Prometheus, Alertmanager, Grafana, Loki + Alloy, OpenTelemetry Collector + Jaeger) and HPAs on custom metrics (Prometheus Adapter), all installed by ArgoCD. See [docs/observability.md](docs/observability.md).
-- **Phase 4 (current):** high availability (2+ replicas spread over both workers, PDBs, zero-downtime rollouts), quotas and limits, NetworkPolicies, TLS (`https://exam.local`), Pod Security, least-privilege RBAC. See [docs/high-availability.md](docs/high-availability.md) and [docs/security.md](docs/security.md).
+- **Phase 4:** high availability (2+ replicas spread over both workers, PDBs, zero-downtime rollouts), quotas and limits, NetworkPolicies, TLS (`https://exam.local`), Pod Security, least-privilege RBAC. See [docs/high-availability.md](docs/high-availability.md) and [docs/security.md](docs/security.md).
+- **Phase 5:** load tests with k6 in the cluster (100–500 students), tuning from the results, capacity plan and the final demo. See [docs/capacity-plan.md](docs/capacity-plan.md), [docs/tuning-log.md](docs/tuning-log.md), [docs/demo.md](docs/demo.md).
 
-## Quick start
+## From zero to demo (Kubernetes)
+
+On a fresh machine. About 30–45 minutes, mostly image downloads. Then follow [docs/demo.md](docs/demo.md).
+
+**Prerequisites**
+
+- Linux or macOS with Docker (Docker Desktop: **8 GB RAM**, all CPUs; nothing else heavy running).
+- `kind` (≥ 0.24, so NetworkPolicy is enforced), `kubectl`, `helm`, `kubeseal`, `jq`, `envsubst`, Node ≥ 20, Python 3.
+- Free host ports 80/443.
+- The Sealed Secrets key pair in `~/.config/exam-platform/`. Ask a teammate; it is never in Git. Without it, run
+  `scripts/sealing-key.sh` + `make seal-secrets` and push the new `argocd/secrets/`.
+- Once: `echo "127.0.0.1 exam.local" | sudo tee -a /etc/hosts`
+
+**1. Cluster and GitOps (≈ 20 min)**
+
+```bash
+git clone https://github.com/tsheringphuntsho18/Online_Examination_Platform.git && cd Online_Examination_Platform
+make cluster-up                          # Kind (1 control-plane + 2 workers), ingress-nginx, ArgoCD, sealing key
+kubectl apply -f argocd/root-app.yaml    # the only manual step: ArgoCD installs everything else from Git
+kubectl -n argocd get applications -w    # wait until all ≈ 35 are Synced / Healthy
+```
+
+Slow network: pre-load the big images with `scripts/kind-side-load.sh <image…>` (see Troubleshooting below).
+
+**2. Access and data (≈ 5 min)**
+
+```bash
+make trust-ca            # trust the cluster's local CA → https://exam.local without a warning
+make seed-k8s            # demo users + DSO202 course + quiz with an open window (logins printed)
+make seed-load           # 500 load-test students + LOAD500 course + 20-question exam
+make smoke-k8s           # 40-step end-to-end check (also traces + logs)
+```
+
+**3. Verify each phase**
+
+```bash
+make ha-test T=spread && make netpol-test        # HA spread, NetworkPolicies (Phase 4)
+make grafana                                     # dashboards "Exam Platform – Application / Infrastructure" (Phase 3)
+make load-100                                    # k6 in the cluster, results in load-tests/results/ (Phase 5)
+```
+
+**4. Demo:** the pre-demo checklist and the 6 steps are in [docs/demo.md](docs/demo.md).
+
+**Tear down:** `make cluster-down` (data is lost; the sealing key stays in `~/.config/exam-platform/`).
+
+## Quick start (Docker Compose, Phase 1)
 
 Requirements: Docker with Compose v2 (give the Docker VM **≥ 4 GB RAM**; the stack uses about 1 GB), and Node ≥ 20 on the host for the scripts.
 

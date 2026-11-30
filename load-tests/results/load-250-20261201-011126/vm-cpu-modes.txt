@@ -1,0 +1,8 @@
+VM cpu idle      47.9 %
+VM cpu user      24.2 %
+VM cpu system     9.5 %
+VM cpu steal      6.0 %
+VM cpu iowait     4.3 %
+VM cpu softirq    2.0 %
+VM cpu irq        0.0 %
+VM cpu nice       0.0 %

@@ -6,8 +6,10 @@ few minutes), and step 6 runs while the HPAs scale down.
 
 > **Laptop limits (read once):** the cluster is one laptop (12 vCPU / 8 GB Docker VM). 500 virtual students run end to
 > end and lose nothing, but the laptop's CPU saturates: latency rises to seconds and a few requests time out
-> (docs/capacity-plan.md). For a smooth live demo use **350** (`make load-350`, passes all thresholds). Mention the 500 run
-> and its evidence from `load-tests/results/`. Close browsers and other heavy apps before step 3: the laptop steals CPU from the VM.
+> (docs/capacity-plan.md). For the live demo use **250** (`make load-250`: every student gets in, ≈ 0.1 % errors, the HPAs
+> visibly scale; latency is above the thresholds during the start surge) or **100** (`make load-100`: all thresholds pass).
+> Present the 500 run from `load-tests/results/` and `docs/images/load-500-*.png`. Close browsers and other heavy apps
+> before step 3: the laptop steals CPU from the VM (steal 6–26 % in the runs).
 
 ## Pre-demo checklist (T − 30 min)
 
@@ -71,25 +73,25 @@ Expected: 4–6 min end to end; no other service is rebuilt or restarted.
 ## Step 3: hundreds of students start an exam at once; show the load in Grafana (≈ 11 min run, start it now)
 
 ```bash
-make load-350     # or make load-500 (laptop saturates; see the note at the top)
+make load-250     # or make load-100 (all thresholds) / make load-500 (laptop saturates; see the note at the top)
 ```
 
 - The script seeds a fresh window, starts the k6 Job in the cluster and prints the test id.
-- Tab 5 (Grafana, Application dashboard): row **Load test (k6)**: virtual students climb to 350 in 60 s (start surge).
+- Tab 5 (Grafana, Application dashboard): row **Load test (k6)**: virtual students climb to 250 in 60 s (start surge).
   k6 requests/s by type: login/start spike, then steady autosaves, then the submit spike in the last 2 minutes.
   p95 by type, failed requests ≈ 0. Row **Overview / HTTP**: request rate per service, 5xx ratio, p95; **Exam flow**:
-  active exam sessions → 350, answer saves/s, grading.queue.
+  active exam sessions → 250, answer saves/s, grading.queue.
 
-Expected (350): thresholds pass, `lost submissions: 0` printed at the end (k6 vs the database).
+Expected (250): every student starts and submits, errors ≈ 0.1 %, `lost submissions: 0` printed at the end (k6 vs the database).
 
 ## Step 4: Kubernetes adds replicas, then scales them back down
 
-- T1 (`kubectl get hpa -n exam-app -w`): **exam-session-service** `TARGETS` rises past 100/100 → replicas 2 → 4
-  within ≈ 1–2 min of the start (350 active attempts ÷ 100 per pod). Grafana panel "Replicas during the test" shows the
+- T1 (`kubectl get hpa -n exam-app -w`): **exam-session-service** `TARGETS` rises past 100/100 → replicas 2 → 3 → 4
+  from ≈ 90–105 s after the start (250 active attempts ÷ 100 per pod; graph: `docs/images/load-500-replicas.png`). Grafana panel "Replicas during the test" shows the
   steps.
 - In the last 2 minutes (deadline surge) **auto-grading-service** scales 1 → 2–3 on `grading_queue_ready`.
-- **answer-submission-service** shows its live metric (`x/50`); at 350–500 students the laptop's ~35 req/s stay below the
-  50 saves/s per-pod target, so it holds at 2 (by design, docs/decisions.md).
+- **answer-submission-service** (`x/10` saves/s per pod) scales 2 → 3 about 2 min in; **api-gateway** shows its CPU
+  (`cpu: x/350m`) and stays at 2 on the laptop.
 - After the run: about 2 min after the last attempt ends (120 s stabilization), exam-session goes back to 2 and
   auto-grading to 1.
 
@@ -108,7 +110,9 @@ kubectl -n exam-app delete pod -l app.kubernetes.io/name=exam-session-service --
 - Grafana: k6 failed requests stay ≈ 0 (the gateway retries a reset keep-alive socket; the frontend retries autosaves).
 - At the end of the run: `lost submissions: 0`.
 
-Expected: no visible interruption for students; error ratio under 1 % at 350.
+Expected: the exam continues; every acknowledged answer and submission is kept (`lost submissions: 0`). On the laptop
+the error ratio rises during the Redis restart (exam starts need Redis) and when the VM saturates: see the 500 + chaos run in
+docs/capacity-plan.md.
 
 ## Step 6: trace one submission across services and jump to its logs (while the HPAs scale down)
 

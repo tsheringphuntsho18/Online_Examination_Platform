@@ -1,0 +1,3 @@
+attempts started: 350   submitted by student: 349   auto-submitted at deadline: 1   still in progress: 0
+answers stored: 6901
+k6 submits_ok: 349   →   lost submissions: 0

@@ -61,11 +61,14 @@ read -r STARTED BY_STUDENT BY_DEADLINE IN_PROGRESS ANSWERS < <(kubectl -n exam-d
          count(*) FILTER (WHERE status='submitted' AND submit_reason='deadline'), count(*) FILTER (WHERE status='in_progress'),
          (SELECT count(*) FROM answers a JOIN submissions s USING (attempt_id) WHERE s.schedule_id='$SCHEDULE')
   FROM submissions WHERE schedule_id='$SCHEDULE'")
-LOST=$(( SUBMITS_OK - BY_STUDENT ))
+# lost = acknowledged by the API (k6 got 200/202) but not in the database. The opposite (stored, but the response
+# timed out at the client) is not a loss: the student's submit was saved; the page would show it on reload.
+LOST=$(( SUBMITS_OK > BY_STUDENT ? SUBMITS_OK - BY_STUDENT : 0 ))
+UNACKED=$(( BY_STUDENT > SUBMITS_OK ? BY_STUDENT - SUBMITS_OK : 0 ))
 {
   echo "attempts started: $STARTED   submitted by student: $BY_STUDENT   auto-submitted at deadline: $BY_DEADLINE   still in progress: $IN_PROGRESS"
   echo "answers stored: $ANSWERS"
-  echo "k6 submits_ok: $SUBMITS_OK   →   lost submissions: $LOST"
+  echo "k6 submits_ok: $SUBMITS_OK   stored but response lost (client time-out): $UNACKED   →   lost submissions: $LOST"
 } | tee "$OUT/db-check.txt"
 
 python3 scripts/capacity-report.py "$OUT" "$START_TS" "$END_TS" "$VUS" > "$OUT/capacity.md" 2>"$OUT/capacity.err" && cat "$OUT/capacity.md" | head -40

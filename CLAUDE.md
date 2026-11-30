@@ -178,6 +178,20 @@ scripts/load.mjs            HPA load (attempts = STUDENTS × WINDOWS; SAVES_PER_
 - exam-app/exam-data enforce Pod Security `restricted`: numeric non-root user, seccomp RuntimeDefault, drop ALL, no privilege escalation.
 - Ingress TLS: `ingress.tls.secretName: exam-local-tls` (cert-manager, `infra/tls/`). Scripts use https + `scripts/lib/k8s-env.sh`.
 
+## Load tests and capacity (Phase 5)
+```
+scripts/seed-load.js        500 load students (load.s001…500@rub.edu.bt), course LOAD500, 20-question exam; new window per run
+load-tests/exam-journey.js  k6 student journey (login → start → autosave ~10 s → proctoring → submit → poll); thresholds
+load-tests/k6-job.yaml      k6 as a Job in namespace load-test (hostAliases exam.local → ingress ClusterIP), remote write → Prometheus
+scripts/k6-run.sh <vus>     seed → Job → results in load-tests/results/<testid>/ → lost-submission check in Postgres → capacity.md
+scripts/chaos.sh            random pod deletions (exam-session, answer-submission, auto-grading) + one Valkey restart
+scripts/capacity-report.py  Prometheus figures for one run (HPA replicas/timing, CPU/mem/p95/errors per service, nodes)
+```
+- `make load-100|load-250|load-350|load-500|load-500-chaos`. Results are evidence: commit them; change settings only with a
+  tuning-log entry (before/after/evidence/effect) in `docs/tuning-log.md`.
+- The laptop (one 12-vCPU VM shared by 3 Kind nodes) is the limit, not a single service: see `docs/capacity-plan.md`.
+- Node in a non-interactive shell may be v12: the *-k8s scripts switch to nvm's newest Node (`scripts/lib/k8s-env.sh`).
+
 ## Ports & URLs (Compose)
 Compose: Gateway http://localhost:8080 · Frontend http://localhost:5173 · Jaeger http://localhost:16686 ·
 RabbitMQ UI http://localhost:15672 (exam / exam_pw). Inside the network: `http://<service-name>:3000`.

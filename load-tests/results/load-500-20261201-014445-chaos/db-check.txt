@@ -1,0 +1,3 @@
+attempts started: 269   submitted by student: 236   auto-submitted at deadline: 33   still in progress: 0
+answers stored: 4441
+k6 submits_ok: 231   stored but response lost (client time-out): 5   →   lost submissions: 0

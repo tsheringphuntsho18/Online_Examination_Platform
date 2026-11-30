@@ -1,0 +1,12 @@
+{
+  "scheduleId": "83e49bf3-1a98-402d-a776-5505a9cffd7a",
+  "examId": "44f4918c-75d4-4579-8ace-9b47c4d21210",
+  "courseId": "9aa54654-c81e-4fbc-97bc-b1064ae3a1c6",
+  "examTitle": "Load test exam (20 questions)",
+  "students": 500,
+  "emailPattern": "load.s%03d@rub.edu.bt",
+  "opensAt": "2026-11-30T19:21:39.159Z",
+  "closesAt": "2026-11-30T19:51:39.159Z",
+  "durationMinutes": 8,
+  "createdAt": "2026-11-30T19:22:09.906Z"
+}
