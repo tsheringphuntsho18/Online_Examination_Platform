@@ -186,7 +186,7 @@ Example LogQL queries (Grafana → Explore → Loki):
 
 **Log → trace:** the Loki data source has a derived field `TraceID` (regex `"trace_id":"([0-9a-f]{32})"`). Expand a log
 line and click **View trace in Jaeger**.
-**Trace → logs:** in a Jaeger trace in Grafana, the **Logs for this span** button runs
+**Trace → logs:** in a Jaeger trace in Grafana, the span's **Related logs** button runs
 `{namespace="exam-app"} |= "<traceId>"` in Loki, within ±5 minutes of the span.
 
 ## Screenshots
@@ -196,12 +196,11 @@ Real captures for the report are in `screenshots/` (`p3-*`, captions in `screens
 | Figure | File |
 |---|---|
 | ArgoCD: monitoring Applications Synced/Healthy | `p3-01-argocd-monitoring-apps.png` |
-| Prometheus targets: 15 services UP | `p3-10-prometheus-targets.png` |
-| Dashboard Exam Platform – Application during smoke-k8s | `p3-20-grafana-application-dashboard.png` |
-| Dashboard Exam Platform – Infrastructure | `p3-21-grafana-infrastructure-dashboard.png` |
+| Prometheus: 15 services UP; platform alert rules | `p3-10-prometheus-targets.png`, `p3-11-prometheus-alert-rules.png` |
+| Dashboards Exam Platform – Application / Infrastructure | `p3-20-grafana-application-dashboard.png`, `p3-21-grafana-infrastructure-dashboard.png` |
 | One submission trace in Jaeger | `p3-30-jaeger-submission-trace.png` |
-| Log line → trace (Loki derived field) | `p3-31-grafana-loki-to-trace.png` |
-| Trace → logs | `p3-32-grafana-trace-to-logs.png` |
-| Alert firing (PostgresDown) and cleared | `p3-40-alertmanager-firing.png`, `p3-41-alert-resolved.png` |
+| Log line → trace (Loki derived field) | `p3-31-grafana-loki-to-trace.png`, `p3-32-grafana-trace-from-logs.png` |
+| Trace → logs ("Related logs") | `p3-33-grafana-trace-span-logs-link.png`, `p3-34-grafana-trace-to-logs.png` |
+| PostgresDown fired on purpose and cleared | `p3-40`…`p3-43` |
 | `kubectl get --raw` custom/external metrics | `p3-50-custom-metrics-raw.png` |
-| HPA scaling up and down | `p3-51-hpa-scale-up.png`, `p3-52-hpa-scale-down.png` |
+| HPA scaling up and down (exam-session, auto-grading) | `p3-51`…`p3-54` |

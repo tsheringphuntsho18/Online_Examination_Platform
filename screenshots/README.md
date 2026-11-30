@@ -69,6 +69,12 @@ commands typed and run live; browser shots are the actual Google Chrome window (
 
 Real captures from the running Kind cluster (GNOME Terminal and Google Chrome), 2026-11-30.
 
+## GitOps (browser)
+
+| File | Caption |
+|---|---|
+| `p3-01-argocd-monitoring-apps.png` | The 7 monitoring Applications in ArgoCD, all Healthy and Synced. The community charts come from their OCI registries at pinned versions (kube-prometheus-stack 93.3.0, Loki 7.6.0, Alloy 1.16.0, OTel Collector 0.178.3); `exam-monitoring` is the local chart (alerts, dashboards, scrape configs). |
+
 ## Metrics and alert rules (browser)
 
 | File | Caption |
@@ -82,6 +88,8 @@ Real captures from the running Kind cluster (GNOME Terminal and Google Chrome), 
 |---|---|
 | `p3-31-grafana-loki-to-trace.png` | Grafana Explore → Loki: the log lines of one submission, found by its `trace_id` (7 lines from 7 services). Each JSON line carries `trace_id`, `span_id` and `request_id`. |
 | `p3-32-grafana-trace-from-logs.png` | "View trace in Jaeger" (Loki derived field) opens the same trace beside the logs: Explore split Loki \| Jaeger, 71 spans, 10 services. |
+| `p3-33-grafana-trace-span-logs-link.png` | Trace → logs: a span (`submission.finalize`) offers "Related logs", which comes from the Jaeger data source's trace-to-logs setting. |
+| `p3-34-grafana-trace-to-logs.png` | "Related logs" opens Loki filtered to that trace ID: the same 7 log lines, one per service. |
 | `p3-30-jaeger-submission-trace.png` | One exam submission is one trace in Jaeger: 71 spans across 10 services (api-gateway → answer-submission → RabbitMQ → auto-grading → result → notification, plus analytics-audit), exported via the OpenTelemetry Collector. |
 
 ## Dashboards (browser, Grafana; JSON in Git)
