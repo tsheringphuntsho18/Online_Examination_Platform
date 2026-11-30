@@ -146,6 +146,7 @@ Rules:
 - Self-heal reverts fields the charts declare (replicas, image, resources, probes…); fields the charts never set are invisible to ArgoCD's diff.
 - Slow/flaky network: `scripts/kind-side-load.sh <image…>` (host pull + import into every node). `make kind-load` builds images locally.
 - StatefulSet pods that never became Ready are not replaced by a rolling update — delete the pod once after fixing the spec.
+- `argocd/root-app.yaml` is not managed by itself: after changing it (e.g. its `include` pattern), run `kubectl apply -f argocd/root-app.yaml` again.
 
 ## Observability (Phase 3)
 ```

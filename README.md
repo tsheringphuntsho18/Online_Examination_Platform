@@ -174,6 +174,7 @@ Persistence: `kubectl -n exam-data delete pod exam-pg-1` → CloudNativePG recre
 
 - **Pods stuck in `ContainerCreating` / `Pulling` for minutes** (slow network): `scripts/kind-side-load.sh <image…>` pulls once on the host
   and imports into every node; then delete the stuck pod.
+- **A new folder under `argocd/` is ignored:** the root app does not manage its own manifest, so re-run `kubectl apply -f argocd/root-app.yaml` after changing it.
 - **Offline development:** `make kind-load` builds images locally and loads them with the tag the charts currently use.
 - **Memory:** the application alone needs ~3.5 GB of the Docker VM, and with the Phase 3 monitoring stack about 6 GB (8 GB recommended). Don't run Compose and Kind at the same time.
 

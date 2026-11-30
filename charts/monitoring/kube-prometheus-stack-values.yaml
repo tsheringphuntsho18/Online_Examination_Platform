@@ -21,6 +21,12 @@ defaultRules:
 
 prometheusOperator:
   resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 192Mi } }
+  # The validating/mutating webhooks get their caBundle patched in by a hook Job; ArgoCD's self-heal resets it to
+  # the chart's empty value → "tls: bad certificate" on every PrometheusRule apply. They only lint rules → off.
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
 
 prometheus:
   prometheusSpec:
@@ -61,11 +67,14 @@ alertmanager:
     templates: []
 
 kube-state-metrics:
+  fullnameOverride: kps-kube-state-metrics
   resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { memory: 128Mi } }
 prometheus-node-exporter:
+  fullnameOverride: kps-node-exporter
   resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 64Mi } }
 
 grafana:
+  fullnameOverride: kps-grafana # sub-charts ignore the top-level fullnameOverride
   # Admin credentials come from the SealedSecret "grafana-admin" (scripts/seal-secrets.sh).
   admin:
     existingSecret: grafana-admin

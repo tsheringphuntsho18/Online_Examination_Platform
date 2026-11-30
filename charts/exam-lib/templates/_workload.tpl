@@ -129,8 +129,10 @@ spec:
             httpGet:
               path: {{ $probes.livenessPath | default "/healthz" }}
               port: http
+            # Up to 3 min to boot: with tracing on (OpenTelemetry SDK) and a CPU limit, a node that starts many
+            # pods at once (rollout of every service) needs more than the former 60 s.
             periodSeconds: 2
-            failureThreshold: 30
+            failureThreshold: 90
           livenessProbe:
             httpGet:
               path: {{ $probes.livenessPath | default "/healthz" }}
@@ -155,7 +157,7 @@ spec:
               cpu: {{ (($res.requests | default dict).cpu) | default "50m" }}
               memory: {{ (($res.requests | default dict).memory) | default "128Mi" }}
             limits:
-              cpu: {{ (($res.limits | default dict).cpu) | default "250m" }}
+              cpu: {{ (($res.limits | default dict).cpu) | default "500m" }}
               memory: {{ (($res.limits | default dict).memory) | default "256Mi" }}
           securityContext:
             allowPrivilegeEscalation: false
