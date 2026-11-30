@@ -88,12 +88,12 @@ grafana:
     analytics: { check_for_updates: false, reporting_enabled: false }
     users: { default_theme: dark }
   sidecar:
-    resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 96Mi } }
+    resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { memory: 192Mi } } # 96Mi: both sidecars OOM-killed
     dashboards:
       enabled: true
       label: grafana_dashboard
       labelValue: "1"
-      searchNamespace: ALL
+      searchNamespace: monitoring # our dashboard ConfigMaps live here; ALL watches every ConfigMap in the cluster
       folderAnnotation: grafana_folder
       provider:
         foldersFromFilesStructure: true
