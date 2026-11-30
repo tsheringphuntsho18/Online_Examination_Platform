@@ -6,6 +6,11 @@ metadata:
   labels:
     app.kubernetes.io/part-of: exam-platform
     exam/tier: app
+    # Phase 4: Pod Security Admission. All pods comply with "restricted" (checked with a server-side dry run).
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
 ---
 apiVersion: v1
 kind: Namespace
@@ -14,6 +19,11 @@ metadata:
   labels:
     app.kubernetes.io/part-of: exam-platform
     exam/tier: data
+    # Phase 4: Pod Security Admission. All pods comply with "restricted" (checked with a server-side dry run).
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
 ---
 apiVersion: v1
 kind: Namespace
@@ -21,4 +31,10 @@ metadata:
   name: monitoring
   labels:
     app.kubernetes.io/part-of: exam-platform
-    exam/tier: monitoring # empty until Phase 3
+    exam/tier: monitoring
+    # Phase 4: "privileged" on purpose. node-exporter needs the host network/PID namespaces and hostPorts, and
+    # Alloy needs a hostPath (/var/log/pods); "baseline" forbids both. warn/audit stay at "restricted" so every
+    # other violation is still reported. (docs/security.md)
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

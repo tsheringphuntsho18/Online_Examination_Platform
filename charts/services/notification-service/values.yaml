@@ -4,7 +4,7 @@ image:
   repository: ghcr.io/tsheringphuntsho18/online_examination_platform/notification-service
   tag: "7d6430f"
   pullPolicy: IfNotPresent
-replicaCount: 1
+replicaCount: 1   # Phase 4: not on the critical exam path; 1 replica fits the 8 GB laptop (2 in production)
 port: 3000
 
 # Non-secret settings (merged over the common env). Secrets come from the "notification-service-secret" SealedSecret.

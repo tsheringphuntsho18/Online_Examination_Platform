@@ -1,0 +1,48 @@
+# Phase 4: TLS for https://exam.local, issued by cert-manager (installed in Phase 2, argocd/infra/cert-manager.yaml).
+# Chain: self-signed bootstrap issuer → local root CA "Exam Platform Local CA" (secret cert-manager/exam-local-ca)
+#        → ClusterIssuer "exam-local-ca" → Certificate exam.local (secret exam-app/exam-local-tls) used by both Ingresses.
+# Trust it once in a browser: scripts/trust-local-ca.sh (exports the CA certificate; see docs/security.md).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-bootstrap
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: exam-local-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: Exam Platform Local CA
+  subject:
+    organizations: [DSO202 Exam Platform]
+  secretName: exam-local-ca
+  duration: 87600h   # 10 years: a dev root you import once
+  privateKey: { algorithm: ECDSA, size: 256 }
+  issuerRef: { name: selfsigned-bootstrap, kind: ClusterIssuer, group: cert-manager.io }
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: exam-local-ca
+spec:
+  ca:
+    secretName: exam-local-ca   # read from the cert-manager namespace (cluster resource namespace)
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: exam-local
+  namespace: exam-app
+spec:
+  secretName: exam-local-tls
+  commonName: exam.local
+  dnsNames: [exam.local]
+  duration: 2160h      # 90 days
+  renewBefore: 720h    # cert-manager renews 30 days before expiry
+  privateKey: { algorithm: ECDSA, size: 256, rotationPolicy: Always }
+  usages: [server auth, digital signature, key encipherment]
+  issuerRef: { name: exam-local-ca, kind: ClusterIssuer, group: cert-manager.io }

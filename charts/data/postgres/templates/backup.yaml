@@ -1,0 +1,74 @@
+{{- $b := .Values.backup -}}
+# Logical backup of every service database. Restore one database:
+#   kubectl -n exam-data exec -it <pg-backup pod or any pod with the PVC> -- \
+#     pg_restore -h {{ .Values.cluster.name }}-rw -U <svc>_user -d <svc>_db --clean --if-exists /backups/<run>/<svc>_db.dump
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pg-backups
+  labels: { app.kubernetes.io/part-of: exam-platform, app.kubernetes.io/component: backup }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ $b.storageSize }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pg-backup
+  labels: { app.kubernetes.io/part-of: exam-platform, app.kubernetes.io/component: backup }
+spec:
+  schedule: {{ $b.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels: { app.kubernetes.io/name: pg-backup, app.kubernetes.io/component: backup }
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26        # postgres user of the CloudNativePG image
+            runAsGroup: 26
+            fsGroup: 26
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: pg-dump
+              image: {{ $b.image }}
+              env:
+                - { name: PGHOST, value: {{ .Values.cluster.name }}-rw }
+                - { name: PGUSER, value: backup_user }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: pg-role-backup, key: password } }
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  run=/backups/$(date -u +%Y%m%dT%H%M%SZ); mkdir -p "$run"
+                  for db in {{ range .Values.databases }}{{ . }}_db {{ end }}; do
+                    pg_dump -Fc -f "$run/$db.dump" "$db"
+                    echo "dumped $db ($(du -h "$run/$db.dump" | cut -f1))"
+                  done
+                  ls -1d /backups/*/ | sort | head -n -{{ $b.keep }} | xargs -r rm -rf
+                  echo "kept: $(ls /backups | tr '\n' ' ')"
+              resources:
+                {{- toYaml $b.resources | nindent 16 }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: pg-backups }
+            - name: tmp
+              emptyDir: {}

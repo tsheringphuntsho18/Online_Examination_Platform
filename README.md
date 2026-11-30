@@ -6,7 +6,8 @@ custom metrics.
 
 - **Phase 1:** the complete application, running locally with Docker Compose.
 - **Phase 2:** a 3-node Kind cluster, Helm charts (library + per-service + umbrella), deployed **only** by ArgoCD from this repo; CI builds changed services to GHCR and commits the new tag.
-- **Phase 3 (current):** observability on the cluster (Prometheus, Alertmanager, Grafana, Loki + Alloy, OpenTelemetry Collector + Jaeger) and HPAs on custom metrics (Prometheus Adapter), all installed by ArgoCD. See [docs/observability.md](docs/observability.md).
+- **Phase 3:** observability on the cluster (Prometheus, Alertmanager, Grafana, Loki + Alloy, OpenTelemetry Collector + Jaeger) and HPAs on custom metrics (Prometheus Adapter), all installed by ArgoCD. See [docs/observability.md](docs/observability.md).
+- **Phase 4 (current):** high availability (2+ replicas spread over both workers, PDBs, zero-downtime rollouts), quotas and limits, NetworkPolicies, TLS (`https://exam.local`), Pod Security, least-privilege RBAC. See [docs/high-availability.md](docs/high-availability.md) and [docs/security.md](docs/security.md).
 
 ## Quick start
 
@@ -149,7 +150,7 @@ make smoke-k8s                         # Phase 1 end-to-end smoke test through h
 
 | URL | What |
 |---|---|
-| http://exam.local | Frontend (`/`) and API (`/api` → api-gateway) through ingress-nginx |
+| https://exam.local | Frontend (`/`) and API (`/api` → api-gateway) through ingress-nginx, TLS from cert-manager (Phase 4; `make trust-ca` once) |
 | https://localhost:8443 | ArgoCD (`kubectl -n argocd port-forward svc/argocd-server 8443:443`, user `admin`) |
 
 Sync waves: project (-5) → namespaces (-4) → cert-manager, sealed-secrets, CloudNativePG operator (-3) → RabbitMQ operator, SealedSecrets (-2)
@@ -193,6 +194,17 @@ ArgoCD installs the stack from `argocd/monitoring/` into the `monitoring` namesp
 ```bash
 kubectl get hpa -n exam-app     # exam-session 2–10 @ 100 active attempts, answer-submission 2–8 @ 50 saves/s, auto-grading 1–6 @ 20 queued
 make load-k8s                   # 300 real exam attempts → exam-session scales up, and back down ~2 min after they expire
+```
+
+## High availability and security on Kubernetes (Phase 4)
+
+```bash
+make trust-ca                 # trust the cluster's local CA once, then open https://exam.local
+make ha-test T=spread         # critical replicas: one per worker; PDBs
+make ha-test T=pod-kill       # delete critical pods during smoke-k8s → 40/40
+make ha-test T=rollout        # restart answer-submission while students autosave → no answer lost
+make ha-test T=drain          # drain a worker during an exam → paced/stopped by PDBs, exam keeps working
+make netpol-test              # NetworkPolicies: blocked and allowed calls
 ```
 
 ## Kubernetes readiness

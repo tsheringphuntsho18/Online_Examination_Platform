@@ -12,14 +12,19 @@ auth:
       permissions: "~* &* +@all"
 resources:
   requests: { cpu: 25m, memory: 32Mi }
-  limits: { memory: 128Mi }
+  limits: { cpu: 500m, memory: 128Mi }
 # Phase 3: redis_exporter sidecar (password from the same secret) + ServiceMonitor for kube-prometheus-stack.
 metrics:
   enabled: true
   exporter:
     resources:
       requests: { cpu: 10m, memory: 16Mi }
-      limits: { memory: 64Mi }
+      limits: { cpu: 100m, memory: 64Mi }
   serviceMonitor:
     enabled: true
     interval: 15s
+# Phase 4: append-only file on the PVC (/data), fsync every second, so live exam sessions survive a Valkey restart
+# (at most ~1 s of writes lost). RDB snapshots stay on as well.
+extraConfig: |
+  appendonly yes
+  appendfsync everysec

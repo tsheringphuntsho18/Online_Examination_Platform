@@ -4,7 +4,7 @@ image:
   repository: ghcr.io/tsheringphuntsho18/online_examination_platform/auto-grading-service
   tag: "7d6430f"
   pullPolicy: IfNotPresent
-replicaCount: 1
+replicaCount: 1   # ignored while hpa.enabled: the HPA owns the replica count (see hpa.minReplicas)
 port: 3000
 
 # Non-secret settings (merged over the common env). Secrets come from the "auto-grading-service-secret" SealedSecret.

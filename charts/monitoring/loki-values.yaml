@@ -25,7 +25,7 @@ loki:
 singleBinary:
   replicas: 1
   persistence: { enabled: true, size: 2Gi }
-  resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 384Mi } }
+  resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: 500m, memory: 384Mi } }
 # Scalable targets and heavy extras off.
 read: { replicas: 0 }
 write: { replicas: 0 }

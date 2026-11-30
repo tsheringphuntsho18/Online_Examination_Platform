@@ -1,0 +1,6 @@
+apiVersion: v2
+name: platform-policies
+description: NetworkPolicies (default-deny + explicit allows) and the read-only exam-viewer RBAC for the exam platform
+type: application
+version: 0.1.0
+appVersion: "phase4"

@@ -20,7 +20,10 @@ defaultRules:
     windows: false
 
 prometheusOperator:
-  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 192Mi } }
+  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 200m, memory: 192Mi } }
+  # config-reloader sidecars of Prometheus and Alertmanager (unset otherwise)
+  prometheusConfigReloader:
+    resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { cpu: 50m, memory: 64Mi } }
   # The validating/mutating webhooks get their caBundle patched in by a hook Job; ArgoCD's self-heal resets it to
   # the chart's empty value → "tls: bad certificate" on every PrometheusRule apply. They only lint rules → off.
   admissionWebhooks:
@@ -39,7 +42,7 @@ prometheus:
     podMonitorSelectorNilUsesHelmValues: false
     ruleSelectorNilUsesHelmValues: false
     probeSelectorNilUsesHelmValues: false
-    resources: { requests: { cpu: 100m, memory: 300Mi }, limits: { memory: 700Mi } }
+    resources: { requests: { cpu: 100m, memory: 300Mi }, limits: { cpu: "1", memory: 700Mi } }
     storageSpec:
       volumeClaimTemplate:
         spec:
@@ -49,7 +52,7 @@ prometheus:
 alertmanager:
   alertmanagerSpec:
     retention: 24h
-    resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
+    resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { cpu: 100m, memory: 128Mi } }
   config:
     global:
       resolve_timeout: 5m
@@ -68,13 +71,16 @@ alertmanager:
 
 kube-state-metrics:
   fullnameOverride: kps-kube-state-metrics
-  resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { memory: 128Mi } }
+  resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { cpu: 100m, memory: 128Mi } }
 prometheus-node-exporter:
   fullnameOverride: kps-node-exporter
-  resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 64Mi } }
+  resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { cpu: 100m, memory: 64Mi } }
 
 grafana:
   fullnameOverride: kps-grafana # sub-charts ignore the top-level fullnameOverride
+  # Phase 4 least privilege: the sidecars read ConfigMaps/Secrets only in "monitoring" → a Role, not a ClusterRole.
+  rbac:
+    namespaced: true
   # Admin credentials come from the SealedSecret "grafana-admin" (scripts/seal-secrets.sh).
   admin:
     existingSecret: grafana-admin
@@ -82,13 +88,13 @@ grafana:
     passwordKey: admin-password
   persistence: { enabled: false }
   testFramework: { enabled: false }
-  resources: { requests: { cpu: 50m, memory: 192Mi }, limits: { memory: 512Mi } } # 384Mi was OOM-killed at startup
+  resources: { requests: { cpu: 50m, memory: 192Mi }, limits: { cpu: 500m, memory: 512Mi } } # 384Mi was OOM-killed at startup
   defaultDashboardsTimezone: browser
   grafana.ini:
     analytics: { check_for_updates: false, reporting_enabled: false }
     users: { default_theme: dark }
   sidecar:
-    resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { memory: 192Mi } } # 96Mi: both sidecars OOM-killed
+    resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { cpu: 200m, memory: 192Mi } } # 96Mi: both sidecars OOM-killed
     dashboards:
       enabled: true
       label: grafana_dashboard

@@ -4,7 +4,7 @@ image:
   repository: ghcr.io/tsheringphuntsho18/online_examination_platform/auth-service
   tag: "7d6430f"
   pullPolicy: IfNotPresent
-replicaCount: 1
+replicaCount: 2   # Phase 4: critical service, one replica per worker node
 port: 3000
 # Non-secret settings (merged over the common env). Secrets come from the "auth-service-secret" SealedSecret.
 env:
@@ -22,4 +22,7 @@ hpa:
 serviceMonitor:
   enabled: true
 pdb:
-  enabled: false
+  enabled: true      # Phase 4: minAvailable 1, so a drain never removes every replica
+  minAvailable: 1
+# Phase 4: spread over both workers (exam-lib topologySpreadConstraints, maxSkew 1).
+topologySpread: true

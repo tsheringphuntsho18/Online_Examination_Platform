@@ -3,7 +3,8 @@ SERVICE ?=
 
 .PHONY: help env up down clean build logs ps seed smoke resilience restart dockerfiles \
         cluster-up cluster-down root-app kind-load seal-secrets seed-k8s smoke-k8s charts \
-        load-k8s dashboards grafana prometheus alertmanager jaeger
+        load-k8s dashboards grafana prometheus alertmanager jaeger \
+        netpol-test ha-test trust-ca
 
 help:
 	@echo "make up        build + start everything (creates .env from .env.example if missing)"
@@ -22,14 +23,19 @@ help:
 	@echo "make root-app      the only manual step: kubectl apply -f argocd/root-app.yaml"
 	@echo "make kind-load     build images locally and load them into Kind (offline dev)"
 	@echo "make seal-secrets  regenerate argocd/secrets/*.yaml (SealedSecrets)"
-	@echo "make seed-k8s      demo data through http://exam.local"
-	@echo "make smoke-k8s     smoke test through http://exam.local"
+	@echo "make seed-k8s      demo data through https://exam.local"
+	@echo "make smoke-k8s     smoke test through https://exam.local"
 	@echo "make cluster-down  delete the Kind cluster"
 	@echo ""
 	@echo "Observability (Phase 3, docs/observability.md):"
 	@echo "make load-k8s      HPA load test (300 exam attempts; SAVES_PER_SEC=..., SUBMIT=true)"
 	@echo "make dashboards    regenerate the Grafana dashboard JSON (scripts/gen-dashboards.py)"
 	@echo "make grafana | prometheus | alertmanager | jaeger   port-forward that UI (3000 | 9090 | 9093 | 16686)"
+	@echo ""
+	@echo "HA and security (Phase 4, docs/high-availability.md, docs/security.md):"
+	@echo "make trust-ca      export the cluster's local CA and trust it in the browser (https://exam.local)"
+	@echo "make netpol-test   prove the NetworkPolicies (blocked + allowed calls)"
+	@echo "make ha-test T=pod-kill|rollout|drain|spread   HA demonstrations"
 
 env:
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
@@ -114,3 +120,12 @@ alertmanager:
 
 jaeger:
 	kubectl -n monitoring port-forward svc/jaeger 16686:16686
+
+trust-ca:
+	./scripts/trust-local-ca.sh
+
+netpol-test:
+	./scripts/netpol-test.sh
+
+ha-test:
+	./scripts/ha-test.sh $(or $(T),spread)

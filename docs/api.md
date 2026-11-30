@@ -16,7 +16,7 @@ Conventions
   `CONFLICT` 409, `DEADLINE_PASSED` 409, `RATE_LIMITED` 429, `UPSTREAM_UNAVAILABLE` 502/503, `INTERNAL` 500.
 - Lists accept `limit` (default 50, max 200) and `offset`.
 - Every service also exposes `GET /healthz`, `GET /readyz`, `GET /metrics` (not routed by the gateway).
-- `/internal/*` routes are service-to-service only. They trust the caller (Phase 2 adds NetworkPolicies).
+- `/internal/*` routes are service-to-service only. They trust the caller; since Phase 4 NetworkPolicies allow only the callers listed below (docs/security.md).
 
 ## Gateway routing table
 

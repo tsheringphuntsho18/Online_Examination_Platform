@@ -3,12 +3,19 @@
 # Labels are kept low-cardinality: namespace, app, container, level. trace_id/request_id stay in the line
 # (searchable with |= or | json) and are never labels.
 fullnameOverride: alloy
+# Phase 4 least privilege: our config only uses discovery.kubernetes (role "pod") + local file tailing.
+# The chart default ClusterRole also reads Secrets, ConfigMaps, nodes, events, PrometheusRules, etc.
+rbac:
+  rules:
+    - apiGroups: [""]
+      resources: ["pods"]
+      verbs: ["get", "list", "watch"]
 controller:
   type: daemonset
 alloy:
   mounts:
     varlog: true
-  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 300m, memory: 256Mi } }
   configMap:
     content: |
       // Pods scheduled on this node only (every DaemonSet pod handles its own node).
@@ -81,5 +88,7 @@ alloy:
           url = "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
         }
       }
+configReloader:
+  resources: { requests: { cpu: 10m, memory: 50Mi }, limits: { cpu: 50m, memory: 96Mi } }
 serviceMonitor:
   enabled: true

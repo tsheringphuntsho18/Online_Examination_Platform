@@ -1,0 +1,50 @@
+# Read-only access for team members (example): bind people to the group "{{ .Values.viewer.group }}"
+# (or add them as User subjects). They can get/list/watch workloads, logs and events, but not Secrets,
+# not exec/port-forward, and they can change nothing. Try it:
+#   kubectl auth can-i list pods -n exam-app --as=alice --as-group={{ .Values.viewer.group }}       # yes
+#   kubectl auth can-i get secrets -n exam-app --as=alice --as-group={{ .Values.viewer.group }}     # no
+{{- range $ns := .Values.viewer.namespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: exam-viewer
+  namespace: {{ $ns }}
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, services, endpoints, configmaps, events, persistentvolumeclaims,
+                serviceaccounts, resourcequotas, limitranges]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [get, list, watch]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list, watch]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
+    verbs: [get, list, watch]
+  - apiGroups: [monitoring.coreos.com]
+    resources: [servicemonitors, podmonitors, prometheusrules]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: exam-viewer
+  namespace: {{ $ns }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: exam-viewer
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: {{ $.Values.viewer.group }}
+{{- end }}

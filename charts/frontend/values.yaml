@@ -31,6 +31,8 @@ extraVolumeMounts:
 ingress:
   enabled: true
   host: exam.local
+  tls:
+    secretName: exam-local-tls   # Phase 4: issued by cert-manager (infra/tls/), HTTP → HTTPS redirect
   paths:
     - path: /
 hpa:

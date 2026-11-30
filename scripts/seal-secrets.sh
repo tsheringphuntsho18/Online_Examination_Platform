@@ -44,6 +44,7 @@ if [[ ! -f "$VALUES" || -n "${FORCE_NEW:-}" ]]; then
 fi
 # Values added in later phases are appended to an existing file (existing passwords stay unchanged).
 grep -q '^GRAFANA_ADMIN_PASSWORD=' "$VALUES" || echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 12)" >> "$VALUES"
+grep -q '^PG_PASSWORD_BACKUP=' "$VALUES" || echo "PG_PASSWORD_BACKUP=$(openssl rand -hex 24)" >> "$VALUES"
 # shellcheck disable=SC1090
 source "$VALUES"
 
@@ -69,6 +70,9 @@ for db in "${DBS[@]}"; do
   LABELS="cnpg.io/reload=true" seal exam-data "pg-role-${db//_/-}" generic --type kubernetes.io/basic-auth \
     --from-literal=username="${db}_user" --from-literal=password="${!var}"
 done
+# Read-only role for the pg_dump CronJob (Phase 4, charts/data/postgres/templates/backup.yaml).
+LABELS="cnpg.io/reload=true" seal exam-data pg-role-backup generic --type kubernetes.io/basic-auth \
+  --from-literal=username=backup_user --from-literal=password="$PG_PASSWORD_BACKUP"
 seal exam-data rabbitmq-default-user generic \
   --from-literal=username="$RABBITMQ_USER" --from-literal=password="$RABBITMQ_PASSWORD" \
   --from-literal=default_user.conf="$(printf 'default_user = %s\ndefault_pass = %s\n' "$RABBITMQ_USER" "$RABBITMQ_PASSWORD")" \

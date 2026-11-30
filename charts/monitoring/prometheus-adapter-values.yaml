@@ -9,7 +9,7 @@ prometheus:
   port: 9090
 logLevel: 2
 metricsRelistInterval: 30s
-resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 192Mi } }
+resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 200m, memory: 192Mi } }
 rules:
   default: false # only the metrics the HPAs use (the default rule set exposes thousands of series)
   custom:

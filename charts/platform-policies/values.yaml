@@ -1,0 +1,68 @@
+# Phase 4 network and access policies (docs/security.md). Every allowed call is listed here; everything else is
+# denied by the default-deny ingress policy in exam-app and exam-data. Kind's kindnet CNI (kube-network-policies)
+# enforces NetworkPolicy; kubelet probes from the node stay allowed.
+appNamespace: exam-app
+dataNamespace: exam-data
+servicePort: 3000
+
+# Public services: the API gateway routes /api/<prefix> to each of them (services/api-gateway/src/routes/table.js).
+gatewayUpstreams:
+  - auth-service
+  - user-service
+  - course-service
+  - question-bank-service
+  - exam-management-service
+  - scheduling-service
+  - exam-session-service
+  - answer-submission-service
+  - auto-grading-service
+  - manual-grading-service
+  - result-service
+  - proctoring-service
+  - notification-service
+  - analytics-audit-service
+
+# Service-to-service /internal calls (callee: [callers]), from `http.to(config.*_SERVICE_URL)` in each app.js and docs/api.md.
+internalCallers:
+  user-service: [auth-service, course-service, manual-grading-service, notification-service, proctoring-service, result-service]
+  course-service: [exam-management-service, scheduling-service]
+  question-bank-service: [exam-management-service]
+  exam-management-service: [auto-grading-service, exam-session-service, scheduling-service]
+  scheduling-service: [exam-session-service]
+  exam-session-service: [answer-submission-service, proctoring-service]
+  answer-submission-service: [exam-session-service]
+
+# Data stores (exam-data) and the services that own data in them.
+postgres:
+  podLabels: { cnpg.io/cluster: exam-pg }
+  port: 5432
+  metricsPort: 9187
+  operatorNamespace: cnpg-system   # instance manager status API (8000) + SQL for managed roles/databases
+  statusPort: 8000
+  clients: [auth-service, user-service, course-service, question-bank-service, exam-management-service,
+            scheduling-service, answer-submission-service, auto-grading-service, manual-grading-service,
+            result-service, proctoring-service, notification-service, analytics-audit-service]
+valkey:
+  podLabels: { app.kubernetes.io/name: valkey }
+  port: 6379
+  metricsPort: 9121
+  clients: [auth-service, exam-session-service]
+rabbitmq:
+  podLabels: { app.kubernetes.io/name: exam-rabbitmq }
+  port: 5672
+  metricsPort: 15692
+  managementPort: 15672
+  operatorNamespace: rabbitmq-system
+  clients: [auth-service, user-service, course-service, question-bank-service, exam-management-service,
+            scheduling-service, exam-session-service, answer-submission-service, auto-grading-service,
+            manual-grading-service, result-service, proctoring-service, notification-service, analytics-audit-service]
+
+ingressNamespace: ingress-nginx
+monitoring:
+  namespace: monitoring
+  prometheusLabels: { app.kubernetes.io/name: prometheus }
+
+# Read-only access for team members: kubectl get/describe/logs in the platform namespaces, no Secrets, no exec.
+viewer:
+  group: exam-viewers
+  namespaces: [exam-app, exam-data, monitoring]

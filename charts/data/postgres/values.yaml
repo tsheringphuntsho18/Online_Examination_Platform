@@ -5,7 +5,7 @@ cluster:
   maxConnections: "300"
   resources:
     requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 512Mi }
+    limits: { cpu: "1", memory: 512Mi }
 
 # Same list as SERVICE_DATABASES in docker-compose.yml: <name>_db owned by <name>_user.
 # Each role's password comes from the SealedSecret "pg-role-<name>" (scripts/seal-secrets.sh).
@@ -23,3 +23,14 @@ databases:
   - proctoring
   - notification
   - analytics
+
+# Phase 4: logical backups (pg_dump -Fc per service database) to the PVC "pg-backups", daily, last 7 runs kept.
+# Run one now:  kubectl -n exam-data create job --from=cronjob/pg-backup pg-backup-manual-$(date +%s)
+backup:
+  schedule: "0 2 * * *"
+  keep: 7
+  storageSize: 1Gi
+  image: ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie   # same major version as the server (pg_dump 18)
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }

@@ -148,6 +148,7 @@ export default function ExamPage() {
   const dirty = useRef(new Set());
   const debounce = useRef(null);
   const flushing = useRef(null);
+  const retry = useRef({ n: 0, timer: null }); // failed autosaves retry with exponential backoff
   const lastProctor = useRef({});
   const warned = useRef({});
   const autoSubmitted = useRef(false);
@@ -229,7 +230,10 @@ export default function ExamPage() {
       setSave({ state: 'saving', at: null });
       const body = { answers: ids.map((questionId) => ({ questionId, answer: answersRef.current[questionId] ?? null })) };
       flushing.current = api('PUT', `/api/submissions/${attempt.id}/answers`, body, { keepalive })
-        .then((r) => setSave({ state: 'saved', at: r.savedAt }))
+        .then((r) => {
+          retry.current.n = 0;
+          setSave({ state: 'saved', at: r.savedAt });
+        })
         .catch((e) => {
           if (e instanceof ApiError && FINISHED.includes(e.code)) {
             finish('Time is up — your saved answers were submitted');
@@ -237,6 +241,11 @@ export default function ExamPage() {
           }
           ids.forEach((id) => dirty.current.add(id));
           setSave({ state: 'error', at: null });
+          // A pod restarting or a network blip: retry soon, backing off 1 s, 2 s, 4 s … up to 15 s.
+          const delay = Math.min(1000 * 2 ** retry.current.n, 15_000);
+          retry.current.n += 1;
+          clearTimeout(retry.current.timer);
+          retry.current.timer = setTimeout(() => flushRef.current?.(), delay);
         })
         .finally(() => {
           flushing.current = null;
@@ -245,6 +254,9 @@ export default function ExamPage() {
     },
     [attempt, finish],
   );
+  const flushRef = useRef(null);
+  flushRef.current = flush;
+  useEffect(() => () => clearTimeout(retry.current.timer), []);
 
   const setAnswer = useCallback(
     (qid, value) => {

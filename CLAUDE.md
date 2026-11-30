@@ -1,7 +1,7 @@
 # CLAUDE.md — conventions for this repo
 
 Online Examination Platform (DSO202): 15 Node.js microservices + React frontend.
-Phase 1 = application (Docker Compose). Phase 2 = Kind + Helm + ArgoCD (GitOps). Phase 3 = monitoring stack + HPAs (`docs/observability.md`). **Not yet: TLS/HA (Phase 4).**
+Phase 1 = application (Docker Compose). Phase 2 = Kind + Helm + ArgoCD (GitOps). Phase 3 = monitoring stack + HPAs (`docs/observability.md`). Phase 4 = HA, quotas, NetworkPolicies, TLS, PSA (`docs/high-availability.md`, `docs/security.md`).
 Decisions and pinned versions: `docs/decisions.md`.
 Design docs: `docs/api.md` (endpoints), `docs/data-model.md` (tables), `docs/events.md` (RabbitMQ events).
 
@@ -164,10 +164,20 @@ scripts/load.mjs            HPA load (attempts = STUDENTS × WINDOWS; SAVES_PER_
 - Loki labels stay low-cardinality (`namespace`, `app`, `container`, `level`); never make `trace_id`/ids labels.
 - UIs: `make grafana|prometheus|alertmanager|jaeger` (port-forwards). Grafana admin password: secret `monitoring/grafana-admin`.
 
+## HA and security (Phase 4)
+- Critical services (gateway, auth, exam-session, answer-submission): ≥ 2 replicas, `pdb.enabled`, `topologySpread: true`.
+  New critical service → same three flags. Everything else: 1 replica (laptop memory), documented in values.
+- **New service-to-service call → add the caller to `internalCallers` in `charts/platform-policies/values.yaml`**
+  (default-deny ingress, otherwise the call times out). New store client → the store's `clients` list. Then `make netpol-test`.
+- Quotas (`infra/namespaces/quotas.yaml`) are sized for HPA max + surge: raising an HPA max means recalculating them.
+- Every container needs requests and limits (quota on limits; the LimitRange fills only what charts leave unset).
+- exam-app/exam-data enforce Pod Security `restricted`: numeric non-root user, seccomp RuntimeDefault, drop ALL, no privilege escalation.
+- Ingress TLS: `ingress.tls.secretName: exam-local-tls` (cert-manager, `infra/tls/`). Scripts use https + `scripts/lib/k8s-env.sh`.
+
 ## Ports & URLs (Compose)
 Compose: Gateway http://localhost:8080 · Frontend http://localhost:5173 · Jaeger http://localhost:16686 ·
 RabbitMQ UI http://localhost:15672 (exam / exam_pw). Inside the network: `http://<service-name>:3000`.
-Kind: app http://exam.local (`127.0.0.1 exam.local` in /etc/hosts) · ArgoCD `kubectl -n argocd port-forward svc/argocd-server 8443:443`.
+Kind: app https://exam.local (`127.0.0.1 exam.local` in /etc/hosts) · ArgoCD `kubectl -n argocd port-forward svc/argocd-server 8443:443`.
 Compose and Kind both want lots of memory: run one at a time on a 4 GB Docker VM.
 
 ## Gotchas

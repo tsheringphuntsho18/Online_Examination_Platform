@@ -1,0 +1,24 @@
+# Single-instance data stores on node-bound local-path volumes (Kind): an evicted pod could not start on another
+# node. minAvailable 1 makes `kubectl drain` stop at them instead of taking the store down. Postgres gets the
+# same from CloudNativePG (PDB exam-pg-primary). In production these become replicated (docs/high-availability.md).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: valkey
+  namespace: {{ .Values.dataNamespace }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- toYaml .Values.valkey.podLabels | nindent 6 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: exam-rabbitmq
+  namespace: {{ .Values.dataNamespace }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- toYaml .Values.rabbitmq.podLabels | nindent 6 }}

@@ -1,0 +1,81 @@
+# Phase 4: ResourceQuota + LimitRange per platform namespace. Sizing (docs/high-availability.md#capacity):
+# every quota fits the Phase 3 HPA maximums PLUS one rolling-update surge pod per Deployment, so an HPA can
+# always add pods during a rollout. The LimitRange fills in requests/limits for any container a chart leaves
+# unset (init containers, operator sidecars); with a ResourceQuota on limits, such a pod would otherwise be rejected.
+#
+# exam-app at max: gateway 2 + auth 2 + exam-session 10 + answer-submission 8 + auto-grading 6 + 10 others × 1
+#   = 38 service pods (50m/128Mi req, 500m/256Mi lim) + 15 surge pods + frontend 1 (+1 surge) (10m/32Mi, 100m/64Mi)
+#   requests.cpu 53×50m + 2×10m = 2.67 → 3      requests.memory 53×128Mi + 2×32Mi = 6 848Mi → 7Gi
+#   limits.cpu   53×500m + 2×100m = 26.7 → 28   limits.memory   53×256Mi + 2×64Mi = 13 696Mi → 14Gi
+#   pods 55 → 60
+apiVersion: v1
+kind: ResourceQuota
+metadata: { name: exam-app-quota, namespace: exam-app }
+spec:
+  hard:
+    pods: "60"
+    requests.cpu: "3"
+    requests.memory: 7Gi
+    limits.cpu: "28"
+    limits.memory: 14Gi
+---
+apiVersion: v1
+kind: LimitRange
+metadata: { name: exam-app-defaults, namespace: exam-app }
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 10m, memory: 32Mi }
+      default: { cpu: 200m, memory: 128Mi }
+      max: { cpu: "2", memory: 1Gi }
+---
+# exam-data: Postgres 100m/256Mi (lim 1/512Mi) + RabbitMQ 100m/384Mi (1/512Mi) + Valkey 25m/32Mi + exporter 10m/16Mi
+#   (500m+100m / 128Mi+64Mi) + pg-backup job 50m/64Mi (500m/256Mi) + init containers (LimitRange defaults)
+#   requests.cpu 0.29 → 1   requests.memory 752Mi → 2Gi   limits.cpu 3.1 → 4   limits.memory 1 472Mi → 2560Mi
+#   storage: Postgres 2Gi + RabbitMQ 1Gi + Valkey 1Gi + backups 1Gi = 5Gi → 8Gi
+apiVersion: v1
+kind: ResourceQuota
+metadata: { name: exam-data-quota, namespace: exam-data }
+spec:
+  hard:
+    pods: "12"
+    requests.cpu: "1"
+    requests.memory: 2Gi
+    limits.cpu: "4"
+    limits.memory: 2560Mi
+    persistentvolumeclaims: "8"
+    requests.storage: 8Gi
+---
+apiVersion: v1
+kind: LimitRange
+metadata: { name: exam-data-defaults, namespace: exam-data }
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 10m, memory: 32Mi }
+      default: { cpu: 200m, memory: 128Mi }
+      max: { cpu: "2", memory: 2Gi }
+---
+# monitoring: Prometheus 100m/300Mi (1/700Mi), Grafana + 2 sidecars, Loki, Jaeger, collector, adapter, operator,
+#   kube-state-metrics, Alertmanager, 3 node-exporters, 2 Alloy + config-reloaders
+#   requests.cpu 0.47 → 1   requests.memory 1 356Mi → 3Gi   limits.cpu 5.1 (+ surge ~1.2) → 8   limits.memory 4 156Mi (+ surge ~0.9Gi) → 7Gi
+apiVersion: v1
+kind: ResourceQuota
+metadata: { name: monitoring-quota, namespace: monitoring }
+spec:
+  hard:
+    pods: "30"
+    requests.cpu: "1"
+    requests.memory: 3Gi
+    limits.cpu: "8"
+    limits.memory: 7Gi
+---
+apiVersion: v1
+kind: LimitRange
+metadata: { name: monitoring-defaults, namespace: monitoring }
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 10m, memory: 32Mi }
+      default: { cpu: 200m, memory: 128Mi }
+      max: { cpu: "2", memory: 2Gi }

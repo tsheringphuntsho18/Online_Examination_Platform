@@ -107,6 +107,19 @@ spec:
                     {{- include "exam-lib.selectorLabels" . | nindent 20 }}
           {{- end }}
       {{- end }}
+      {{- if .Values.topologySpread }}
+      # Phase 4 (critical services): spread replicas evenly over the worker nodes. Honor taints, so the
+      # control-plane and a cordoned/draining node are not counted as empty domains.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          matchLabelKeys: [pod-template-hash]
+          labelSelector:
+            matchLabels:
+              {{- include "exam-lib.selectorLabels" . | nindent 14 }}
+      {{- end }}
       containers:
         - name: {{ $name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

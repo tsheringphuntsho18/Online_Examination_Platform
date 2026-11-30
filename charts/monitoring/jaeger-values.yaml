@@ -7,7 +7,7 @@ jaeger:
   # data source still uses (grafana/grafana-jaeger-datasource#87) — with 2.22 the data source fails with 404.
   image:
     tag: "2.20.0"
-  resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 256Mi } }
+  resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
 userconfig:
   service:
     extensions: [jaeger_storage, jaeger_query, healthcheckv2]

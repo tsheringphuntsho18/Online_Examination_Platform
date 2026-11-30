@@ -16,6 +16,13 @@ metadata:
   {{- end }}
 spec:
   ingressClassName: {{ $ing.className | default "nginx" }}
+  {{- with $ing.tls }}
+  # Phase 4: TLS terminated by ingress-nginx with the cert-manager certificate in this Secret.
+  # ingress-nginx redirects HTTP → HTTPS (308) automatically once a host has TLS.
+  tls:
+    - hosts: [{{ $ing.host | default "exam.local" | quote }}]
+      secretName: {{ .secretName }}
+  {{- end }}
   rules:
     - host: {{ $ing.host | default "exam.local" }}
       http:
