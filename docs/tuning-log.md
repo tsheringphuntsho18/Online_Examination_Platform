@@ -18,7 +18,8 @@ values (Git → ArgoCD). Run conditions: Kind on one laptop (12 vCPU / 8 GB Dock
 |---|---|---|---|---|---|
 | 1 | api-gateway `AUTH_RATE_LIMIT_MAX` (public auth endpoints, per IP per minute) | 60 | 1 000 | 250 run: 130 of 250 logins → 429. All k6 VUs share one source IP, as a real class does behind a campus NAT, and an exam start puts the whole class through login within a minute. | 250 run `load-250-20261130-230627`: **all 250 students in**, 0 % failed, 0 rate-limited |
 | 2 | auth-service CPU limit | 500m | 1 (request unchanged 50m) | Login = bcrypt (10 rounds, ≈ 80 ms CPU each). 250 run: auth peaked at 0.62 cores and login p95 reached 2 s. 500 logins in 60 s need ≈ 0.7–1 core; bcrypt runs on libuv's thread pool, so one pod can use > 1 core. | 250 run: login p95 1 982 → 1 144 ms, auth used up to 1.02 cores (it had been throttled) |
-| 3 | api-gateway and answer-submission CPU limit | 500m | 1 | 500 run `load-500-20261130-231732`: CFS throttling in **26 %** (gateway) and **18 %** (answer-submission) of CPU periods while the VM still had ~2.7 idle vCPUs; every autosave passes through both. | _pending_ |
+| 3 | api-gateway and answer-submission CPU limit | 500m | 1 | 500 run `load-500-20261130-231732`: CFS throttling in **26 %** (gateway) and **18 %** (answer-submission) of CPU periods while the VM still had ~2.7 idle vCPUs; every autosave passes through both. | **Worse → reverted (#4).** 500 run `load-500-20261130-233324`: 31.0 req/s (was 34.7), failed 4.83 % (was 1.78 %), p95 autosave 8.4 s (was 4.8 s); VM idle 23 % → 9 %, steal 12.6 %. With no spare CPU on the VM, unthrottled pods only took CPU from the others. |
+| 4 | api-gateway and answer-submission CPU limit | 1 | 500m (back) | #3 made the 500 run worse; on a CPU-saturated host the limit protects the rest of the platform. On a real cluster with headroom, #3 is right (see capacity-plan.md). | see the next runs |
 
 ## The 500-VU run and the laptop limit
 
@@ -39,3 +40,11 @@ The bottleneck is the laptop's CPU, not one service. node-exporter on the VM dur
 
 The node CPU peaked at 93 % on all three Kind nodes (they share the one VM). Memory was not the limit: the laptop
 stayed at ≈ 1.8 GiB available with no swap growth, while the VM was at 93 % of 7.75 GiB.
+
+### Decision (2026-11-30)
+
+The 500-VU target is not reachable on this laptop: the Docker VM is about 90 % busy at 500 VUs and only ~4.5 of
+its 12 vCPUs are pod work. The rest goes to kernel networking, disk waits for durable commits and steal by the host.
+Agreed: stay on the laptop and document the gap. Measure the highest passing level and size 500 from the per-100
+figures (docs/capacity-plan.md). Trimming monitoring is not the lever: monitoring used 0.58 cores (≈ 5 % of the VM)
+in the 500 run. Tracing could not be sampled down either, because demo step 6 needs every submission traced.

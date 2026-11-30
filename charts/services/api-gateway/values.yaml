@@ -16,7 +16,7 @@ env:
   TRUST_PROXY: "loopback, linklocal, uniquelocal"
 resources:
   requests: {cpu: 50m, memory: 128Mi}
-  limits: { cpu: "1", memory: 256Mi }   # Phase 5 tuning (docs/tuning-log.md #3): throttled at 500m under 500 VUs
+  limits: { cpu: 500m, memory: 256Mi }   # Phase 5 tuning #3 tried 1 core and reverted (docs/tuning-log.md): no CPU headroom on the laptop
 ingress:
   enabled: true
   host: exam.local
