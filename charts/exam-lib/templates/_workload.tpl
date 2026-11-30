@@ -146,19 +146,22 @@ spec:
             # pods at once (rollout of every service) needs more than the former 60 s.
             periodSeconds: 2
             failureThreshold: 90
+          # Phase 5 tuning (docs/tuning-log.md #7): a CPU-saturated event loop answers slowly but is not stuck. With
+          # 3 s × 3 the liveness probe restarted both gateway pods under load (cascade → 503s). Now a restart needs
+          # ~60 s without an answer; readiness gets 5 s per check.
           livenessProbe:
             httpGet:
               path: {{ $probes.livenessPath | default "/healthz" }}
               port: http
             periodSeconds: 10
-            timeoutSeconds: 3
-            failureThreshold: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           readinessProbe:
             httpGet:
               path: {{ $probes.readinessPath | default "/readyz" }}
               port: http
             periodSeconds: 5
-            timeoutSeconds: 3
+            timeoutSeconds: 5
             failureThreshold: 3
           lifecycle:
             preStop:
