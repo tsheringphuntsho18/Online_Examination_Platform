@@ -117,3 +117,19 @@ Real captures from the running Kind cluster (GNOME Terminal and Google Chrome), 
 | `p3-52-hpa-scale-down.png` | After the attempts expire, the HPA waits for its 120 s window and scales back to the minimum of 2 ("All metrics below target"). |
 | `p3-54-hpa-auto-grading-scale-down.png` | Once the queue drains, auto-grading scales 6 → 3 → 1 ("All metrics below target"). |
 | `p3-53-hpa-all-three-auto-grading-scaled.png` | All three HPAs read real values. 300 submissions at once fill `grading.queue`, and auto-grading scales 1 → 5 → 6 on the external metric `grading_queue_ready`. |
+
+# Screenshots — Phase 4 (high availability and security)
+
+Real GNOME Terminal captures of the commands and test scripts, run live against the Kind cluster on 2026-11-30.
+
+| File | Caption |
+|---|---|
+| `p4-01-critical-replicas-spread.png` | Critical services (gateway, auth, exam-session, answer-submission): one Ready replica on each worker node; PDB `minAvailable: 1` on each. |
+| `p4-10-tls-exam-local.png` | cert-manager local CA → certificate for `exam.local`; HTTP is redirected (308) to HTTPS; TLS 1.3, issuer "Exam Platform Local CA", "SSL certificate verify ok". |
+| `p4-11-quotas-limitranges.png` | ResourceQuotas for exam-app, exam-data and monitoring (sized for HPA max + rollout surge), current usage, and the exam-app LimitRange defaults. |
+| `p4-12-pod-security-rbac.png` | Pod Security Admission: `restricted` on exam-app and exam-data, `privileged` (warn `restricted`) on monitoring; no ServiceAccount token on any exam-app pod; the read-only `exam-viewer` role can list pods and read logs, but not Secrets, delete or exec. |
+| `p4-13-postgres-backup.png` | The `pg-backup` CronJob run on demand: `pg_dump` of all 13 service databases to the `pg-backups` PVC as the read-only `backup_user`. |
+| `p4-20-netpol-test.png` | `scripts/netpol-test.sh`: 7 forbidden paths blocked (e.g. gateway → Postgres, a pod outside the namespace → gateway), 9 documented paths allowed (incl. HTTPS via the Ingress and Prometheus scraping). |
+| `p4-30-ha-pod-kill-during-smoke.png` | 8 critical pods deleted one at a time while the smoke test ran back-to-back: 4 runs × 40 steps, no failed request. |
+| `p4-31-ha-rollout-no-answer-lost.png` | Rolling restart of answer-submission while 10 students autosave: 2 068 saves, 0 lost, 0 failed. |
+| `p4-32-ha-drain-during-exam.png` | `kubectl drain` of a worker during an exam: app pods move, the PDBs stop the drain at Postgres and Valkey; every autosave is kept. |

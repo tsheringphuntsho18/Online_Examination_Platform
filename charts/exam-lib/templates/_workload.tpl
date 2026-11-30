@@ -80,7 +80,7 @@ spec:
     spec:
       serviceAccountName: {{ $name }}
       automountServiceAccountToken: false
-      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds | default 20 }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds | default 30 }}
       securityContext:
         runAsNonRoot: true
         runAsUser: {{ $sec.runAsUser | default 1000 }}
@@ -162,9 +162,11 @@ spec:
             failureThreshold: 3
           lifecycle:
             preStop:
-              # Let the Service endpoints drop this pod before SIGTERM stops new connections.
+              # Let the Service endpoints drop this pod before SIGTERM stops new connections. 10 s (was 5 s): during a
+              # node drain kube-proxy on a busy node took > 5 s, and new connections still reached the stopping pod.
+              # Budget: 10 s preStop + ≤ 10 s graceful shutdown (SHUTDOWN_TIMEOUT_MS) < 30 s grace period.
               exec:
-                command: ["sleep", "{{ .Values.preStopSleepSeconds | default 5 }}"]
+                command: ["sleep", "{{ .Values.preStopSleepSeconds | default 10 }}"]
           resources:
             requests:
               cpu: {{ (($res.requests | default dict).cpu) | default "50m" }}

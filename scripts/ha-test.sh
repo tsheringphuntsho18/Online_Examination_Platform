@@ -21,22 +21,35 @@ case "${1:-}" in
   spread) spread ;;
 
   pod-kill)
-    # Delete one pod of each critical service, twice, while the full smoke test runs.
+    # Chaos in the background: delete one pod of each critical service (two rounds). Each deletion waits until that
+    # service is fully Ready again: "lose one pod at a time" (a PDB guards evictions, not kubectl delete).
+    # Foreground: the full smoke test runs back-to-back until the chaos is over; every run must pass.
+    done_flag=$(mktemp); rm -f "$done_flag"
     (
-      sleep 6
+      sleep 5
       for round in 1 2; do
         for d in "${CRITICAL[@]}"; do
-          pod=$(kubectl -n exam-app get pods -l app.kubernetes.io/name=$d -o jsonpath='{.items[0].metadata.name}')
-          echo "    [chaos] round $round: kubectl delete pod $pod" >&2
+          kubectl -n exam-app rollout status deploy/$d --timeout=180s >/dev/null 2>&1
+          kubectl -n exam-app wait --for=condition=Available deploy/$d --timeout=180s >/dev/null 2>&1
+          pod=$(kubectl -n exam-app get pods -l app.kubernetes.io/name=$d --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
+          echo "    [chaos $(date +%T)] round $round: kubectl delete pod $pod" >&2
           kubectl -n exam-app delete pod "$pod" --wait=false >/dev/null
-          sleep 4
+          sleep 8
         done
       done
+      touch "$done_flag"
     ) &
     chaos=$!
-    ./scripts/smoke-k8s.sh; rc=$?
-    wait $chaos
+    runs=0; rc=0
+    while [[ ! -f "$done_flag" ]]; do
+      runs=$((runs + 1)); echo "=== smoke run $runs ($(date +%T))"
+      out=$(./scripts/smoke-k8s.sh 2>&1); st=$?
+      grep -E '✘|passed in|^      ' <<<"$out"
+      (( st == 0 )) || { rc=1; echo "    smoke run $runs FAILED (exit $st)"; }
+    done
+    wait $chaos; rm -f "$done_flag"
     echo; spread
+    (( rc == 0 )) && echo "pod-kill: $runs smoke runs, 8 critical pods deleted, no failed request" || echo "pod-kill: FAILED"
     exit $rc
     ;;
 

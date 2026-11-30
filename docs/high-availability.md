@@ -30,9 +30,9 @@ From `exam-lib` (`charts/exam-lib/templates/_workload.tpl`, flags in each servic
   The proxy (`services/api-gateway/src/routes/proxy.js`) buffers the body and re-sends once on a new connection (only
   for a reset **reused** socket, so nothing is processed twice). Without it, the rollout test saw 3 × 503 in 2 000
   saves (clients retried them).
-- **Shutdown**: `preStop: sleep 5`, so the endpoints drop the pod before SIGTERM. Then the server stops accepting,
+- **Shutdown**: `preStop: sleep 10`, so the endpoints drop the pod before SIGTERM (5 s was too short during a drain on a busy node). Then the server stops accepting,
   finishes in-flight requests, messages and jobs, closes AMQP/DB/Redis and flushes traces (`packages/common/src/service.js`,
-  ≤ 10 s). `terminationGracePeriodSeconds: 20`.
+  ≤ 10 s). `terminationGracePeriodSeconds: 30`.
 
 ### Probes
 
@@ -121,7 +121,7 @@ Filled in from the runs on 2026-11-30 (see `screenshots/p4-*`):
 
 | Check | Result |
 |---|---|
-| Spread | _pending_ |
-| Pod deletion during smoke | _pending_ |
-| Rolling restart during exam | _pending_ |
-| Drain during exam | _pending_ |
+| Spread | Every critical service has one Ready pod on `exam-cluster-worker` and one on `exam-cluster-worker2`; each PDB allows exactly 1 disruption (`p4-01`). |
+| Pod deletion during smoke | 8 critical pods deleted (2 rounds × gateway, auth, exam-session, answer-submission, each after the service was Ready again) while the full smoke test ran back-to-back: **4 runs × 40 steps, all passed, no failed request** (`p4-30`). |
+| Rolling restart during exam | 10 students autosaving every 250 ms during `rollout restart` of answer-submission: **2 068 saves acknowledged, 0 lost, 0 failed** (`p4-31`). This test found the gateway keep-alive race: 3 × 503 were retried by the client before the fix. |
+| Drain during exam | `kubectl drain exam-cluster-worker` while 10 students autosaved: 83 pods evicted and rescheduled on worker2, paced by the PDBs; evictions of `exam-pg-1` and `valkey` refused about 30 times each ("would violate the pod's disruption budget"), so the drain stopped at the data stores by design and the node was uncordoned. **3 938 saves acknowledged, 0 lost, 0 failed for good**; 2 transient 503s during the evictions were retried by the client (≤ 4.5 s). The preStop sleep went from 5 s to 10 s afterwards, because kube-proxy on the busy node took longer than 5 s (`p4-32`). |
