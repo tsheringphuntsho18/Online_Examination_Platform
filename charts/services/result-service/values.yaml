@@ -2,7 +2,7 @@
 # Everything else comes from charts/exam-lib. CI rewrites image.tag on every build.
 image:
   repository: ghcr.io/tsheringphuntsho18/online_examination_platform/result-service
-  tag: "514df96"
+  tag: "7d6430f"
   pullPolicy: IfNotPresent
 replicaCount: 1
 port: 3000
