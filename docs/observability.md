@@ -71,7 +71,7 @@ Kubernetes Service, which has the same name as the microservice).
 | `outbox_pending_events` / `outbox_relayed_total` | gauge / counter | – | services with `outbox: true` |
 | `exam_active_sessions` | gauge | – | exam-session (**global**, from Redis; use `max()`, never `sum()`) |
 | `exam_sessions_started_total`, `exam_sessions_resumed_total` | counter | – | exam-session |
-| `answer_saves_total` | counter | `type` (autosave, batch, final) | answer-submission |
+| `answer_saves_total` | counter | `type` (autosave, final) | answer-submission |
 | `answer_save_duration_seconds` | histogram | `type` | answer-submission |
 | `submissions_finalized_total` | counter | `reason` (student, deadline) | answer-submission |
 | `submissions_graded_total`, `grading_duration_seconds` | counter, histogram | `result` | auto-grading |

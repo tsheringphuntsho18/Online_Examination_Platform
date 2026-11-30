@@ -17,6 +17,9 @@ export const toAnswer = (r) => ({ questionId: r.question_id, answer: r.answer, s
 export function createSubmissionService({ db, amqp, session, logger, config, metrics }) {
   const grace = config.SUBMISSION_GRACE_SECONDS;
   const saves = metrics.counter({ name: 'answer_saves_total', help: 'Answer saves', labelNames: ['type'] });
+  // Export the series at 0 from boot: the answer-submission HPA reads rate(answer_saves_total) through the
+  // Prometheus Adapter, which has no metric at all (HPA "FailedGetPodsMetric") until a series exists.
+  for (const type of ['autosave', 'final']) saves.inc({ type }, 0);
   const rejected = metrics.counter({ name: 'answer_saves_rejected_total', help: 'Rejected saves/submits', labelNames: ['reason'] });
   const duration = metrics.histogram({
     name: 'answer_save_duration_seconds',
