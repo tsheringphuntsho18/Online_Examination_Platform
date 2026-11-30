@@ -80,7 +80,25 @@ Real captures from the running Kind cluster (GNOME Terminal and Google Chrome), 
 
 | File | Caption |
 |---|---|
+| `p3-31-grafana-loki-to-trace.png` | Grafana Explore → Loki: the log lines of one submission, found by its `trace_id` (7 lines from 7 services). Each JSON line carries `trace_id`, `span_id` and `request_id`. |
+| `p3-32-grafana-trace-from-logs.png` | "View trace in Jaeger" (Loki derived field) opens the same trace beside the logs: Explore split Loki \| Jaeger, 71 spans, 10 services. |
 | `p3-30-jaeger-submission-trace.png` | One exam submission is one trace in Jaeger: 71 spans across 10 services (api-gateway → answer-submission → RabbitMQ → auto-grading → result → notification, plus analytics-audit), exported via the OpenTelemetry Collector. |
+
+## Dashboards (browser, Grafana; JSON in Git)
+
+| File | Caption |
+|---|---|
+| `p3-20-grafana-application-dashboard.png` | "Exam Platform – Application" after the smoke test: services up, request rate, 5xx ratio, active exam sessions, grading.queue, firing alerts; request rate, 5xx and p95 latency per service; slowest routes. |
+| `p3-21-grafana-infrastructure-dashboard.png` | "Exam Platform – Infrastructure": nodes, pods, restarts, node CPU and memory, CPU and memory per service (followed by HPA, PostgreSQL, RabbitMQ and Valkey rows). |
+
+## Alerting (browser)
+
+| File | Caption |
+|---|---|
+| `p3-40-alertmanager-firing.png` | Alert fired on purpose: PostgreSQL was fenced (stopped), and `PostgresDown` (critical, team exam-platform) went pending in 6 s and firing after its 1-minute `for:`. Alertmanager routes it to the `null` receiver. |
+| `p3-42-prometheus-postgresdown-firing.png` | The same alert FIRING in Prometheus (group `exam-platform.data`). |
+| `p3-41-alertmanager-resolved.png` | After unfencing, the alert resolved within 16 s; nothing is active for `team="exam-platform"`. |
+| `p3-43-prometheus-postgresdown-inactive.png` | `PostgresDown` back to INACTIVE in Prometheus. |
 
 ## Autoscaling on custom metrics (terminal)
 
@@ -89,4 +107,5 @@ Real captures from the running Kind cluster (GNOME Terminal and Google Chrome), 
 | `p3-50-custom-metrics-raw.png` | Prometheus Adapter serves the custom and external metrics APIs. With 300 active attempts and 3 pods, every exam-session pod reports 100 (the global count divided by the number of pods). |
 | `p3-51-hpa-scale-up.png` | Load test (300 real exam attempts): the exam-session HPA scales 2 → 3, reason "pods metric exam_active_sessions above target". |
 | `p3-52-hpa-scale-down.png` | After the attempts expire, the HPA waits for its 120 s window and scales back to the minimum of 2 ("All metrics below target"). |
+| `p3-54-hpa-auto-grading-scale-down.png` | Once the queue drains, auto-grading scales 6 → 3 → 1 ("All metrics below target"). |
 | `p3-53-hpa-all-three-auto-grading-scaled.png` | All three HPAs read real values. 300 submissions at once fill `grading.queue`, and auto-grading scales 1 → 5 → 6 on the external metric `grading_queue_ready`. |

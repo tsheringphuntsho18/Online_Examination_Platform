@@ -37,8 +37,11 @@ if (!disabled) {
       }),
       // Keep route-handler spans only (middleware/router layer spans are noise and misnamed on Express 5).
       new ExpressInstrumentation({ ignoreLayersType: ['middleware', 'router'] }),
-      new PgInstrumentation({ enhancedDatabaseReporting: false }),
-      new IORedisInstrumentation(),
+      // requireParentSpan: DB calls are traced only inside a request/message trace. Background jobs (outbox relay
+      // every second, sweepers, gauges) otherwise create a new one-span trace per query: thousands per minute,
+      // which evicted real request traces from Jaeger's in-memory store within minutes (Phase 3).
+      new PgInstrumentation({ enhancedDatabaseReporting: false, requireParentSpan: true }),
+      new IORedisInstrumentation({ requireParentSpan: true }),
       new UndiciInstrumentation(), // global fetch() used by the shared HTTP client
       // RabbitMQ context propagation is done explicitly in amqp.js (inject on publish, extract on consume).
     ],
