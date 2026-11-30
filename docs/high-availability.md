@@ -25,6 +25,11 @@ From `exam-lib` (`charts/exam-lib/templates/_workload.tpl`, flags in each servic
 - **`podAntiAffinity`**: preferred, by hostname, on every service.
 - **PDB** (`pdb.enabled`): `minAvailable: 1`. A drain or an eviction never takes the last replica.
 - **Rolling update**: `maxUnavailable: 0`, `maxSurge: 1`. The old pod leaves only after its replacement is Ready.
+- **Keep-alive race at the gateway**: a pod in graceful shutdown closes its idle keep-alive connections. If the
+  gateway sends a request on such a pooled socket at that instant, the socket is reset before the request is read.
+  The proxy (`services/api-gateway/src/routes/proxy.js`) buffers the body and re-sends once on a new connection (only
+  for a reset **reused** socket, so nothing is processed twice). Without it, the rollout test saw 3 × 503 in 2 000
+  saves (clients retried them).
 - **Shutdown**: `preStop: sleep 5`, so the endpoints drop the pod before SIGTERM. Then the server stops accepting,
   finishes in-flight requests, messages and jobs, closes AMQP/DB/Redis and flushes traces (`packages/common/src/service.js`,
   ≤ 10 s). `terminationGracePeriodSeconds: 20`.

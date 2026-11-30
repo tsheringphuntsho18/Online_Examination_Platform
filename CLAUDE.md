@@ -169,6 +169,8 @@ scripts/load.mjs            HPA load (attempts = STUDENTS × WINDOWS; SAVES_PER_
   New critical service → same three flags. Everything else: 1 replica (laptop memory), documented in values.
 - **New service-to-service call → add the caller to `internalCallers` in `charts/platform-policies/values.yaml`**
   (default-deny ingress, otherwise the call times out). New store client → the store's `clients` list. Then `make netpol-test`.
+- Turning an HPA on/off → also update the list in `templatePatch` of `argocd/appset-services.yaml` (ArgoCD ignores
+  `spec.replicas` only for HPA services; elsewhere `replicaCount` must stay authoritative).
 - Quotas (`infra/namespaces/quotas.yaml`) are sized for HPA max + surge: raising an HPA max means recalculating them.
 - Every container needs requests and limits (quota on limits; the LimitRange fills only what charts leave unset).
 - exam-app/exam-data enforce Pod Security `restricted`: numeric non-root user, seccomp RuntimeDefault, drop ALL, no privilege escalation.

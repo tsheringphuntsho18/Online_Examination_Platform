@@ -39,19 +39,28 @@ spec:
       destination:
         server: https://kubernetes.default.svc
         namespace: exam-app
-      # Phase 3: replicas of HPA-managed Deployments belong to the HPA. exam-lib omits spec.replicas when
-      # hpa.enabled; ignoring the field here also stops a sync from resetting it (RespectIgnoreDifferences).
-      ignoreDifferences:
-        - group: apps
-          kind: Deployment
-          jsonPointers: [/spec/replicas]
       syncPolicy:
         automated:
           prune: true
           selfHeal: true
         syncOptions:
           - CreateNamespace=true
-          - RespectIgnoreDifferences=true
         retry:
           limit: 10
           backoff: { duration: 10s, factor: 2, maxDuration: 3m }
+  # Phase 3/4: replicas of HPA-managed Deployments belong to the HPA, so ArgoCD must not reset them. exam-lib omits
+  # spec.replicas when hpa.enabled; ignoring the field (+ RespectIgnoreDifferences) keeps a sync from touching it.
+  # Only for the HPA services: on the others it would also ignore a replicaCount change in Git (Phase 4 found that
+  # api-gateway/auth-service stayed at 1 replica despite replicaCount: 2).
+  templatePatch: |
+    {{- if has .path.basename (list "exam-session-service" "answer-submission-service" "auto-grading-service") }}
+    spec:
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jsonPointers: [/spec/replicas]
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - RespectIgnoreDifferences=true
+    {{- end }}
